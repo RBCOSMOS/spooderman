@@ -1,0 +1,41 @@
+name: Deploy WEB RUNNER to Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build self-contained static site
+        run: |
+          npm install --prefix /tmp/webrunner-deps --no-save --ignore-scripts --no-audit --no-fund three@0.170.0
+          mkdir -p _site/vendor/three/examples
+          cp index.html game.js .nojekyll _site/
+          cp -r assets _site/
+          cp -r /tmp/webrunner-deps/node_modules/three/build _site/vendor/three/
+          cp -r /tmp/webrunner-deps/node_modules/three/examples/jsm _site/vendor/three/examples/
+          cp /tmp/webrunner-deps/node_modules/three/LICENSE _site/vendor/three/
+          sed -i 's|https://cdn.jsdelivr.net/npm/three@0.170.0/|./vendor/three/|g' _site/index.html
+          node --input-type=module --check < _site/game.js
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
