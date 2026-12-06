@@ -829,7 +829,7 @@ const state80={bank:0,renderDt:1/60,last:performance.now(),cam:null,first:null,t
 function traverse80(dt,move,f){
  const swinging=attached();gliding=!!keys.KeyG&&!ground&&!swinging;
  const boost=keys.ShiftLeft?1.35:1;
- vel.addScaledVector(move,dt*(ground?65:swinging?20:10)*boost);
+ vel.addScaledVector(move,dt*(swinging?28:ground?65:14)*boost);
  if(gliding){
   const horizontal=Math.hypot(vel.x,vel.z),pitchInput=T.MathUtils.clamp(pitch,-.8,.8);
   state80.glidePitch=pitchInput;
@@ -838,16 +838,23 @@ function traverse80(dt,move,f){
   vel.z=T.MathUtils.lerp(vel.z,f.z*targetSpeed,1-Math.exp(-dt*1.35));
   const sink=T.MathUtils.clamp(-3+pitchInput*horizontal*.42,-19,5);
   vel.y=T.MathUtils.lerp(vel.y,sink,1-Math.exp(-dt*2.2));
- }else vel.y-=22*dt;
+ }else vel.y-=(swinging?9:14)*dt;
  if(keys.KeyB&&!ground){vel.y=Math.max(vel.y,-3);vel.addScaledVector(f,dt*4)}
  if((keys.ControlLeft||keys.ControlRight)&&!ground&&!gliding)vel.y-=35*dt;
- const damp=Math.exp(-dt*(ground?6:gliding?.04:.10));vel.x*=damp;vel.z*=damp;
+ const damp=Math.exp(-dt*(ground&&!swinging?6:gliding?.04:.07));vel.x*=damp;vel.z*=damp;
  updateCorners7();
  for(const w of webs){if(!w.anchor)continue;const d=w.anchor.clone().sub(pos.clone().add(V(0,1.4,0))),dist=d.length();if(dist<.01)continue;
   if(!Number.isFinite(w.length)||w.length<2)w.length=Math.max(2,dist);
   if(keys.KeyF)w.length=Math.max(3,w.length-dt*12);
   // A small initial pull starts a swing; a taut rope supplies centripetal force.
-  if(w.shotTime<.28&&dist>3)vel.addScaledVector(d.normalize(),dt*18);
+  if(dist>2.5){
+   d.divideScalar(dist);
+   const radial=vel.dot(d), count=webs.filter(x=>x.anchor).length;
+   const force=(keys.KeyF?60:34)*Math.min(1,dist/8)/Math.sqrt(count);
+   if(radial<40)vel.addScaledVector(d,dt*force);
+   w.length=Math.min(w.length,dist+1.2);
+   if(w.anchor.y>pos.y+4&&pos.y<4&&vel.y<5)vel.y+=dt*12/count;
+  }
  }
  vel.clampLength(0,72);
 }
@@ -871,4 +878,4 @@ function camera80(desired,look,focus){
 document.addEventListener('keydown',e=>{if(!active||e.repeat||e.code!=='KeyZ'||ground)return;state80.trick=keys.KeyA?2:keys.KeyD?3:keys.KeyS?1:0;},true);
 const traversalHUD80=document.createElement('div');traversalHUD80.style.cssText='position:absolute;bottom:80px;left:50%;transform:translateX(-50%);color:white;text-shadow:0 2px 5px black;pointer-events:none;font:600 13px system-ui;letter-spacing:2px';document.body.append(traversalHUD80);
 const before80=extraRender;extraRender=function(){before80();traversalHUD80.hidden=!active||photo||ui.hidden;traversalHUD80.textContent=charge>0?'SLINGSHOT '+Math.round(charge/1.6*100)+'%':gliding?'WEB WINGS · '+Math.round(Math.hypot(vel.x,vel.z)*3.6)+' KM/H':flip>0&&!ground?['FRONT FLIP','BACK FLIP','LEFT ROLL','RIGHT ROLL'][state80.trick]:'';};
-console.info('WEB//RUNNER v8.0 traversal');
+console.info('WEB//RUNNER v8.0.1 swing balance');
