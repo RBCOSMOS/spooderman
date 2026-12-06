@@ -11,6 +11,6 @@
   }
   retry.onclick=()=>location.reload();
   const timeout=setTimeout(()=>{if(!ready){status.textContent='Still loading the 3D engine. If this continues, reload the game.';retry.hidden=false;}},15000);
-  import('./game.js?v=8.4').then(()=>{ready=true;clearTimeout(timeout);status.textContent='';retry.hidden=true;}).catch(error=>{clearTimeout(timeout);console.error(error);failed(error);});
+  import('./game.js?v=8.4.1').then(()=>{ready=true;clearTimeout(timeout);status.textContent='';retry.hidden=true;}).catch(error=>{clearTimeout(timeout);console.error(error);failed(error);});
 })();
 </script></body></html>
