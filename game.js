@@ -683,7 +683,7 @@ const status76=chooser76.querySelector('#characterStatus76'), buttons76=[];
 for(const c of roster76){const b=document.createElement('button');b.type='button';b.textContent=c.name;b.style.cssText='font-size:12px;padding:8px;white-space:normal';b.onclick=()=>switch76(c);chooser76.querySelector('#roster76').append(b);buttons76.push(b);if(c.source){const line=document.createElement('p');const a=document.createElement('a');a.href=c.source;a.target='_blank';a.rel='noopener';a.textContent=c.name+' — '+c.author;line.append(a,document.createTextNode(' · CC BY 4.0 · scaled and animated for WEB//RUNNER'));chooser76.querySelector('#credits76').append(line);}}
 function refresh76(){buttons76.forEach((b,i)=>{b.disabled=busy76;b.style.borderColor=roster76[i]===selected76?'#7ee7ff':'';});}
 async function switch76(c){if(busy76)return;busy76=true;pending76=c.id;refresh76();status76.textContent='Loading '+c.name+'…';const start=document.querySelector('#start');start.disabled=true;
-try{const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');const gltf=await new GLTFLoader().loadAsync(new URL('./'+c.id+'.glb',import.meta.url).href);await installAsset9(gltf,c.name,c.id==='spiderman'); asset9.character76=c.id; calibrate763(); buildFP762();selected76=c;specialUntil76=0;cooldown76=0;try{localStorage.setItem('webRunnerCharacter76',c.id)}catch{};status76.textContent=c.name+' · '+c.ability+' · '+[...asset9.arms,...asset9.legs].flat().filter(Boolean).length+'/12 mapped limb joints';for(const w of webs){for(const o of [w.rope,...w.strands])if(o.material?.color)o.material.color.setHex(c.color);}notice6(c.name+' selected');}catch(e){console.error(e);status76.textContent='Could not load '+c.name+': '+e.message;}finally{pending76=null;busy76=false;start.disabled=false;refresh76();}}
+try{const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');const gltf=await new GLTFLoader().loadAsync(new URL('./'+c.id+'.glb',import.meta.url).href);await installAsset9(gltf,c.name,c.id==='spiderman'); asset9.character76=c.id; calibrate763(); buildFP762();console.info("First-person arm meshes",fp762.children.map(a=>({side:a.userData.side,meshes:a.children.length})));selected76=c;specialUntil76=0;cooldown76=0;try{localStorage.setItem('webRunnerCharacter76',c.id)}catch{};status76.textContent=c.name+' · '+c.ability+' · '+[...asset9.arms,...asset9.legs].flat().filter(Boolean).length+'/12 mapped limb joints';for(const w of webs){for(const o of [w.rope,...w.strands])if(o.material?.color)o.material.color.setHex(c.color);}notice6(c.name+' selected');}catch(e){console.error(e);status76.textContent='Could not load '+c.name+': '+e.message;}finally{pending76=null;busy76=false;start.disabled=false;refresh76();}}
 restore9.onclick=()=>switch76(roster76[0]);
 const abilityHUD76=document.createElement('div');abilityHUD76.style.cssText='position:fixed;bottom:18px;right:18px;pointer-events:none;background:#101d2bcc;color:white;padding:8px 12px;border-radius:8px;font:12px system-ui;z-index:8';document.body.append(abilityHUD76);
 window.addEventListener('keydown',e=>{if(e.code!=='KeyZ'||e.repeat||!active||!asset9||time<cooldown76)return;cooldown76=time+8;const forward=camera.getWorldDirection(V());forward.y=0;forward.normalize();switch(selected76.id){case 'miles':specialUntil76=time+4;break;case 'venom':vel.y=Math.max(vel.y,19);break;case 'gwen':vel.y=Math.max(vel.y,12);vel.addScaledVector(forward,8);break;case 'ironspider':vel.y=Math.max(vel.y,15);vel.addScaledVector(forward,5);break;case 'spiderman2099':vel.addScaledVector(forward,16);vel.y=Math.max(vel.y,4);break;case 'symbiote':vel.addScaledVector(forward,19);break;default:vel.addScaledVector(forward,10);break;}notice6(selected76.ability);});
@@ -693,7 +693,12 @@ console.log('WEB//RUNNER v7.6 Spider-Verse');
 
 
 // 7.6.2: textured viewmodel extracted from the selected rig, not placeholder hands.
-const fp762=new T.Group();camera.add(fp762);fp762.visible=false;
+const fp762=new T.Group();
+const fpScene764=new T.Scene();fpScene764.add(fp762);
+const fpCamera764=new T.PerspectiveCamera(55,innerWidth/innerHeight,.025,10);
+fpScene764.add(new T.HemisphereLight(0xffffff,0x8594b2,2.2));
+const fpLight764=new T.DirectionalLight(0xffffff,2.4);fpLight764.position.set(2,4,3);fpScene764.add(fpLight764);
+fp762.visible=false;
 function buildFP762(){
  for(const o of [...fp762.children]){o.traverse(m=>{if(m.isMesh){m.geometry.dispose();for(const mat of Array.isArray(m.material)?m.material:[m.material])mat.dispose();}});o.removeFromParent();}
  if(!asset9)return;hero.g.updateWorldMatrix(true,true);
@@ -708,11 +713,28 @@ function buildFP762(){
  const n=full.attributes.position.count, positions=new Float32Array(n*3),mask=new Uint8Array(n);const v=V();
  for(let k=0;k<n;k++){let weight=0;for(let q=0;q<4;q++){if(allowed.has(o.skeleton.bones[si.getComponent(k,q)]))weight+=sw.getComponent(k,q);}o.getVertexPosition(k,v);v.applyMatrix4(o.matrixWorld).sub(elbow);positions.set([v.dot(right),v.dot(up),-v.dot(axis)],k*3);mask[k]=weight>.45?1:0;}
  const geo=full.clone();geo.setAttribute('position',new T.BufferAttribute(positions,3));geo.deleteAttribute('skinIndex');geo.deleteAttribute('skinWeight');geo.morphAttributes={};const idx=full.index, kept=[];geo.clearGroups();for(const g of full.groups.length?full.groups:[{start:0,count:idx?idx.count:n,materialIndex:0}]){const start=kept.length;for(let k=g.start;k<g.start+g.count;k+=3){const a=idx?idx.getX(k):k,b=idx?idx.getX(k+1):k+1,c=idx?idx.getX(k+2):k+2;if(mask[a]+mask[b]+mask[c]>=2)kept.push(a,b,c);}if(kept.length>start)geo.addGroup(start,kept.length-start,g.materialIndex);}if(!kept.length){geo.dispose();continue;}geo.setIndex(kept);geo.computeVertexNormals();const mats=(Array.isArray(o.material)?o.material:[o.material]).map(m=>{const c=m.clone();c.side=T.DoubleSide;c.depthTest=true;return c;});const mesh=new T.Mesh(geo,Array.isArray(o.material)?mats:mats[0]);mesh.frustumCulled=false;arm.add(mesh);
+ const box=new T.Box3();for(const k of kept)box.expandByPoint(V().fromBufferAttribute(geo.attributes.position,k));
+ if(!arm.userData.bounds)arm.userData.bounds=new T.Box3();arm.userData.bounds.union(box);
  }
  }
 }
-const render762=extraRender;extraRender=function(){render762();hands.visible=false;fp762.visible=!!asset9&&first;for(const arm of fp762.children){const i=arm.userData.side,sign=i?1:-1,w=webs[i],fired=!!(w.anchor||w.tow||w.shotTime<.23),swing=Math.sin(time*8+i*Math.PI)*Math.min(1,Math.hypot(vel.x,vel.z)/8);arm.position.set(sign*.29,-.42+(fired?.13:0),-.16);arm.rotation.set(fired?.32:.42+swing*.12,sign*(fired?-.12:.18),sign*.12);}};
-
+const render762=extraRender;
+extraRender=function(){render762();hands.visible=false;fp762.visible=!!asset9&&first;
+ for(const arm of fp762.children){const i=arm.userData.side,sign=i?1:-1,w=webs[i],box=arm.userData.bounds;if(!box||box.isEmpty()){arm.visible=false;continue;}arm.visible=true;
+ const size=box.getSize(V()),center=box.getCenter(V());const scale=.55/Math.max(size.x,size.y,size.z,.001);arm.scale.setScalar(scale);
+ const fired=!!(w.anchor||w.tow||w.shotTime<.23),swing=Math.sin(time*8+i*Math.PI)*Math.min(1,Math.hypot(vel.x,vel.z)/8);
+ arm.rotation.set(fired?.48:.82+swing*.08,sign*.12,sign*.10);
+ const offset=center.multiplyScalar(scale).applyQuaternion(arm.quaternion);
+ const aspect=innerWidth/innerHeight;const x=Math.min(.36,.36*aspect);
+ arm.position.set(sign*x,-.24+(fired?.09:0),-.92).sub(offset);
+ }
+};
+// Independent viewmodel pass: no world depth, no city clipping or post-process blur.
+const renderWorld764=renderer.render;
+renderer.render=function(sc,cam){const result=renderWorld764.call(renderer,sc,cam);if(sc!==scene||cam!==camera||!first||!fp762.visible)return result;
+ const previous=renderer.autoClear;const target=renderer.getRenderTarget();
+ try{fpCamera764.aspect=innerWidth/innerHeight;fpCamera764.updateProjectionMatrix();renderer.autoClear=false;renderer.clearDepth();nativeRender(fpScene764,fpCamera764);}finally{renderer.autoClear=previous;renderer.setRenderTarget(target);}return result;
+};
 
 // 7.6.3: normalize the anatomical rig, not accessory/mesh bounds.
 function calibrate763(){
@@ -739,3 +761,5 @@ function calibrate763(){
 }
 // Preserve the source root translation before any bounding-box normalization.
 console.log('WEB//RUNNER 7.6.3 anatomical rig calibration');
+
+console.info("WEB//RUNNER v7.6.4 independent first-person viewmodel");
