@@ -672,7 +672,7 @@ function map76(bones,id){
  if(id==='venom')return [['Arm','ForeArm','Hand'],['UpLeg','Leg','Foot']].map(a=>a.map(n=>find('mixamorig'+side+n)));
  if(id==='miles')return [['upperarm','lowerarm','hand'],['thigh','calf','foot']].map(a=>a.map(n=>find(n+short)));
  if(id==='ironspider')return [['upperarm','forearm','hand'],['thigh','calf','foot']].map(a=>a.map(n=>find('bip'+short+n)));
- if(id==='gwen'){const suffix=short==='l'?'':'mirrored';const raw=n=>bones.find(b=>b.name===('bone'+suffix)&&new RegExp('^Bone0*'+n+'(?:\\(mirrored\\))?_\\d+$','i').test(b.o.name))?.o;return [[14,15,16].map(raw),[9,10,11].map(raw)];}
+ if(id==='gwen'){const suffix=short==='l'?'':'mirrored';const raw=n=>bones.find(b=>new RegExp('^bone0*'+n+'(?![0-9])','i').test(b.o.name)&&b.o.name.toLowerCase().includes('mirrored')===(short!=='l'))?.o;return [[14,15,16].map(raw),[9,10,11].map(raw)];}
  return [['armstretch','forearmstretch','hand'],['thighstretch','legstretch','foot']].map(a=>a.map(n=>find(n+short)));
  };let l=pair('left','l'),r=pair('right','r');return {arms:[l[0],r[0]],legs:[l[1],r[1]]};
 }
@@ -707,15 +707,19 @@ function buildFP762(){
  const elbow=chain[1].getWorldPosition(V()), wrist=chain[2].getWorldPosition(V());
  const handBones=new Set();chain[2].traverse(b=>{if(b.isBone)handBones.add(b);});
  const tip=V();let total=0;for(const {o,full} of asset9.meshes){if(!o.isSkinnedMesh)continue;o.geometry=full;o.skeleton.update();const si=full.attributes.skinIndex,sw=full.attributes.skinWeight;if(!si||!sw)continue;for(let k=0;k<si.count;k++){let w=0;for(let q=0;q<4;q++)if(handBones.has(o.skeleton.bones[si.getComponent(k,q)]))w+=sw.getComponent(k,q);if(w>.8){tip.add(o.getVertexPosition(k,V()).applyMatrix4(o.matrixWorld));total++;}}}if(total)tip.divideScalar(total);else tip.copy(wrist);
- const axis=wrist.clone().sub(elbow).normalize(), length=elbow.distanceTo(wrist);
+ const axis=tip.clone().sub(elbow).normalize(), length=elbow.distanceTo(wrist);
  if(length<.001)continue;
  const up=V(0,1,0);if(Math.abs(up.dot(axis))>.95)up.set(0,0,1);const right=axis.clone().cross(up).normalize();up.copy(right).cross(axis).normalize();
  const arm=new T.Group();arm.userData.side=side;fp762.add(arm);
  const allowed=new Set();chain[0].traverse(o=>{if(o.isBone)allowed.add(o);});
+ // Include twist helpers that may be siblings of the main arm chain.
+ for(const b of asset9.bones){const n=b.name;const left=side===0;if(/forearmtwist|upperarmtwist|armtwist/.test(n)&& (left?/left|^bonel|l$/.test(n):/right|^boner|r$/.test(n)))allowed.add(b.o);}
+ arm.userData.tip=tip.clone().sub(elbow);arm.userData.tip.set(arm.userData.tip.dot(right),arm.userData.tip.dot(up),-arm.userData.tip.dot(axis));
+ arm.userData.wrist=wrist.clone().sub(elbow);arm.userData.wrist.set(arm.userData.wrist.dot(right),arm.userData.wrist.dot(up),-arm.userData.wrist.dot(axis));
  for(const {o,full} of asset9.meshes){if(!o.isSkinnedMesh)continue;const si=full.attributes.skinIndex,sw=full.attributes.skinWeight;if(!si||!sw)continue;o.skeleton.update();
  const n=full.attributes.position.count, positions=new Float32Array(n*3),mask=new Uint8Array(n);const v=V();
- for(let k=0;k<n;k++){let weight=0;for(let q=0;q<4;q++){if(allowed.has(o.skeleton.bones[si.getComponent(k,q)]))weight+=sw.getComponent(k,q);}o.getVertexPosition(k,v);v.applyMatrix4(o.matrixWorld).sub(elbow);positions.set([v.dot(right),v.dot(up),-v.dot(axis)],k*3);mask[k]=weight>.40?1:0;}
- const geo=full.clone();geo.setAttribute('position',new T.BufferAttribute(positions,3));geo.deleteAttribute('skinIndex');geo.deleteAttribute('skinWeight');geo.morphAttributes={};const idx=full.index, kept=[];geo.clearGroups();for(const g of full.groups.length?full.groups:[{start:0,count:idx?idx.count:n,materialIndex:0}]){const start=kept.length;for(let k=g.start;k<g.start+g.count;k+=3){const a=idx?idx.getX(k):k,b=idx?idx.getX(k+1):k+1,c=idx?idx.getX(k+2):k+2;if(mask[a]&&mask[b]&&mask[c])kept.push(a,b,c);}if(kept.length>start)geo.addGroup(start,kept.length-start,g.materialIndex);}if(!kept.length){geo.dispose();continue;}geo.setIndex(kept);geo.computeVertexNormals();const mats=(Array.isArray(o.material)?o.material:[o.material]).map(m=>{const c=m.clone();c.side=T.FrontSide;c.depthTest=true;if(c.isMeshStandardMaterial){c.metalness=0;c.roughness=.85;c.emissive.set(0xffffff);c.emissiveMap=c.map;c.emissiveIntensity=c.map ? .38 : 0; if(!c.map && c.color.getHex() < 0x151515)c.color.setHex(0x303038);}return c;});const mesh=new T.Mesh(geo,Array.isArray(o.material)?mats:mats[0]);mesh.frustumCulled=false;arm.add(mesh);
+ for(let k=0;k<n;k++){let weight=0;for(let q=0;q<4;q++){if(allowed.has(o.skeleton.bones[si.getComponent(k,q)]))weight+=sw.getComponent(k,q);}o.getVertexPosition(k,v);v.applyMatrix4(o.matrixWorld).sub(elbow);positions.set([v.dot(right),v.dot(up),-v.dot(axis)],k*3);mask[k]=weight>.20?1:0;}
+ const geo=full.clone();geo.setAttribute('position',new T.BufferAttribute(positions,3));geo.deleteAttribute('skinIndex');geo.deleteAttribute('skinWeight');geo.morphAttributes={};const idx=full.index, kept=[];geo.clearGroups();for(const g of full.groups.length?full.groups:[{start:0,count:idx?idx.count:n,materialIndex:0}]){const start=kept.length;for(let k=g.start;k<g.start+g.count;k+=3){const a=idx?idx.getX(k):k,b=idx?idx.getX(k+1):k+1,c=idx?idx.getX(k+2):k+2;if(mask[a]+mask[b]+mask[c]>=2)kept.push(a,b,c);}if(kept.length>start)geo.addGroup(start,kept.length-start,g.materialIndex);}if(!kept.length){geo.dispose();continue;}geo.setIndex(kept);geo.computeVertexNormals();const mats=(Array.isArray(o.material)?o.material:[o.material]).map(m=>{const c=m.clone();c.side=T.DoubleSide;c.depthTest=true;if(c.isMeshStandardMaterial){c.metalness=0;c.roughness=.85;c.emissive.set(0xffffff);c.emissiveMap=c.map;c.emissiveIntensity=c.map ? .65 : 0; if(!c.map && c.color.getHex() < 0x151515)c.color.setHex(0x303038);}return c;});const mesh=new T.Mesh(geo,Array.isArray(o.material)?mats:mats[0]);mesh.frustumCulled=false;arm.add(mesh);
  const box=new T.Box3();for(const k of kept)box.expandByPoint(V().fromBufferAttribute(geo.attributes.position,k));
  if(!arm.userData.bounds)arm.userData.bounds=new T.Box3();arm.userData.bounds.union(box);
  }
@@ -726,15 +730,25 @@ extraRender=function(){render762();hands.visible=false;fp762.visible=!!asset9&&f
  for(const arm of fp762.children){const i=arm.userData.side,sign=i?1:-1,w=webs[i],box=arm.userData.bounds;if(!box||box.isEmpty()){arm.visible=false;continue;}arm.visible=true;
  const fired=!!(w.anchor||w.tow||w.shotTime<.23),swing=Math.sin(time*8+i*Math.PI)*Math.min(1,Math.hypot(vel.x,vel.z)/8);
  const aspect=innerWidth/innerHeight;
- arm.rotation.set(1.20+(fired?.10:0)+swing*.04,-sign*.08,sign*.07);
- // Fit only referenced arm vertices, not the unused full-body vertex buffer.
- const q=arm.quaternion, bounds=new T.Box3(), v=V();
- // Transform the eight corners of the extracted mesh bounds (conservative fit).
- for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z])bounds.expandByPoint(v.set(x,y,z).applyQuaternion(q));
- const size=bounds.getSize(V()), center=bounds.getCenter(V());
- const scale=Math.min((fired?1.20:1.02)/Math.max(size.y,.001),aspect*.43/Math.max(size.x,.001),5/Math.max(size.z,.001));
+ // Orient the actual hand end upward, independent of the authored bone axes.
+ const distal=arm.userData.tip.clone();
+ const proximal=box.getCenter(V());
+ const direction=distal.clone().sub(proximal);
+ if(direction.lengthSq()<1e-8)direction.copy(arm.userData.wrist);
+ if(direction.lengthSq()<1e-8)direction.set(0,0,-1);
+ direction.normalize();
+ arm.quaternion.setFromUnitVectors(direction,V(sign*-.12,.97,-.20).normalize());
+ const q=arm.quaternion, bounds=arm.userData.orientedBounds||new T.Box3(), v=V();
+ if(!arm.userData.orientedBounds)for(const mesh of arm.children){const g=mesh.geometry,p=g.attributes.position;for(let k=0;k<g.index.count;k++)bounds.expandByPoint(v.fromBufferAttribute(p,g.index.getX(k)).applyQuaternion(q));}
+ arm.userData.orientedBounds=bounds;
+ const size=bounds.getSize(V());
+ const scale=Math.min((fired?1.50:1.35)/Math.max(size.y,.001),aspect*.50/Math.max(size.x,.001),5/Math.max(size.z,.001));
  arm.scale.setScalar(scale);
- arm.position.set(sign*aspect*.48-center.x*scale,-1.10-bounds.min.y*scale,-8-center.z*scale);
+ const hand=distal.applyQuaternion(q).multiplyScalar(scale);
+ arm.position.set(sign*aspect*.32-hand.x,-.40+(fired?.20:0)+swing*.05-hand.y,-8-hand.z);
+ // Keep the proximal end outside the lower viewport, never floating in view.
+ const bottom=arm.position.y+bounds.min.y*scale;
+ if(bottom> -1.06)arm.position.y-=bottom+1.06;
 
  }
 };
@@ -774,3 +788,5 @@ console.log('WEB//RUNNER 7.6.3 anatomical rig calibration');
 console.info("WEB//RUNNER v7.6.5 arm orientation and framing");
 
 console.info("WEB//RUNNER v7.6.6 screen-space viewmodel framing");
+
+console.info("WEB//RUNNER v7.6.7 joint-oriented viewmodel");
