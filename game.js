@@ -259,7 +259,7 @@ const modelMessage9=document.createElement('p');modelMessage9.style.cssText='fon
 const restore9=document.createElement('button');restore9.type='button';restore9.textContent='Load included Spider-Man';el7('default7').after(restore9);restore9.onclick=()=>loadEmbedded9();
 el7('default7').textContent='Use procedural fallback';
 const credit9=document.createElement('p');credit9.style.fontSize='11px';credit9.innerHTML='Included hero: <a href="'+heroAsset9.source+'" target="_blank" rel="noopener">The Amazing Spider Man 2 Rigged Model</a> by Shitlock_Homeless · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Scaled and animated for WEB//RUNNER.';options7.append(credit9);
-const legacyReset9=resetModel7;resetModel7=function(){if(asset9){for(const m of asset9.meshes){if(m.o.geometry===m.fp)m.o.geometry=m.full;m.fp?.dispose();}asset9=null;}legacyReset9();};el7('default7').onclick=()=>{resetModel7();modelMessage9.textContent='Procedural fallback selected';};
+const legacyReset9=resetModel7;resetModel7=function(){if(asset9){for(const m of asset9.meshes){if(m.o.geometry===m.fp)m.o.geometry=m.full;m.fp?.dispose();m.fpTraversal7611?.dispose();}asset9=null;}legacyReset9();};el7('default7').onclick=()=>{resetModel7();modelMessage9.textContent='Procedural fallback selected';};
 // The original importer animated a different naming convention. Use the Mixamo rig directly.
 animateImport7=function(){};
 function setBoneDirection9(b,child,target){if(!b||!child)return;b.updateWorldMatrix(true,true);let from=child.getWorldPosition(V()).sub(b.getWorldPosition(V())).normalize(),to=target.clone().sub(b.getWorldPosition(V())).normalize();if(from.lengthSq()<.1||to.lengthSq()<.1)return;let delta=new T.Quaternion().setFromUnitVectors(from,to);let q=b.getWorldQuaternion(new T.Quaternion());let parentQ=b.parent.getWorldQuaternion(new T.Quaternion());b.quaternion.copy(parentQ.invert().multiply(delta.multiply(q))).normalize();b.updateWorldMatrix(true,true);}
@@ -384,6 +384,7 @@ modelPose9=function(){
  if(first&&(a.character76==='venom'||a.character76==='ironspider')){pitch73=0;roll=0;heading=-yaw;}
  const rootQ=eq73(pitch73,heading,roll);st.root.slerp(rootQ,smooth73(mode==='trick'?30:12,dt));st.offset.lerp(offset,smooth73(13,dt));hero.g.quaternion.copy(st.root);hero.g.position.copy(pos).add(st.offset).add(pivot).sub(pivot.clone().applyQuaternion(st.root));hero.g.scale.set(1,1,1);
  for(const b of a.bones)b.o.quaternion.copy(b.base);hero.g.updateWorldMatrix(true,true);
+ if(first) followHead7611(a);
  // Pose targets are in the anatomical frame: forward is -Z, feet at Y≈0.1.
  for(let i=0;i<2;i++){const s=i===0?-1:1,c=a.arms[i],leg=a.legs[i],w=webs[i],fired=!!(w.anchor||w.tow||w.shotTime<.23),stride=Math.sin(st.gait+i*Math.PI);let hand=V(s*.25,1.02,-.03),foot=V(s*.14,.11,.10),pole=V(s*.55,-.7,.38),knee=V(0,.05,-1),pointing=false;
    switch(mode){
@@ -411,7 +412,7 @@ modelPose9=function(){
    if(a.rest763){const shoulderRest=a.rest763[i][0],hipRest=a.rest763[i+2][0];hand.x+=shoulderRest.x-s*.23;hand.y+=shoulderRest.y-1.4;hand.z+=shoulderRest.z;foot.x+=hipRest.x-s*.14;}
    let target=hero.g.localToWorld(hand);const shoulder=c[0].getWorldPosition(V());let len=shoulder.distanceTo(c[1].getWorldPosition(V()))+c[1].getWorldPosition(V()).distanceTo(c[2].getWorldPosition(V()));
    if(fired){let anchor=w.anchor||w.tow?.g.position.clone().add(V(0,1.4,0))||w.shotEnd;let d=anchor?anchor.clone().sub(shoulder).normalize():camera.getWorldDirection(V());target=shoulder.clone().addScaledVector(d,len*.83);pointing=true;}
-   if(first){let fp=null;if(fired)fp=V(s*.23,-.23,-.55);else if(mode==='glide')fp=V(s*.62,-.38,-.42);else if(mode==='dash'||mode==='dive')fp=V(s*.26,-.57,-.17);else if(mode==='chute')fp=V(s*.30,.14,-.25);else if(wall||mode==='ceiling')fp=V(s*.26,-.18+stride*.24,-.50);else if(locomotion&&gaitBlend>.02){const swing=groundGait74(st.walkPhase+i*.5,gaitBlend,runBlend).arm;fp=V(s*.26,-.56-swing*.055,-.27+swing*.13);}else if(mode==='jump'||mode==='fall')fp=V(s*.34,-.46,-.39);if(fp)target=fp.applyQuaternion(camera.quaternion).add(camera.position);if(fired){const delta=target.clone().sub(shoulder);if(delta.length()>len*.84)target=shoulder.clone().addScaledVector(delta.normalize(),len*.84);pole=V(s*.45,-.9,.25);}}
+   if(first){let fp=null;if(fired){const anchor=w.anchor||w.tow?.g.position.clone().add(V(0,1.4,0))||w.shotEnd;const dir=anchor?anchor.clone().sub(camera.position).normalize():camera.getWorldDirection(V());const local=dir.applyQuaternion(camera.quaternion.clone().invert());fp=V(s*.23,-.25,-.42).addScaledVector(local,.28);fp.x=T.MathUtils.clamp(fp.x,-.65,.65);fp.y=T.MathUtils.clamp(fp.y,-.42,.28);fp.z=Math.min(-.28,fp.z);}else if(mode==='glide')fp=V(s*.62,-.38,-.42);else if(mode==='dash'||mode==='dive')fp=V(s*.26,-.57,-.17);else if(mode==='chute')fp=V(s*.30,.14,-.25);else if(wall||mode==='ceiling')fp=V(s*.26,-.18+stride*.24,-.50);else if(locomotion&&gaitBlend>.02){const swing=groundGait74(st.walkPhase+i*.5,gaitBlend,runBlend).arm;fp=V(s*.26,-.56-swing*.055,-.27+swing*.13);}else if(mode==='jump'||mode==='fall')fp=V(s*.34,-.46,-.39);if(fp)target=fp.applyQuaternion(camera.quaternion).add(camera.position);if(fired){const delta=target.clone().sub(shoulder);if(delta.length()>len*.84)target=shoulder.clone().addScaledVector(delta.normalize(),len*.84);pole=V(s*.65,-1,.15).applyQuaternion(camera.quaternion).transformDirection(hero.g.matrixWorld.clone().invert());}}
    ikAsset9(...c,target,pole.transformDirection(hero.g.matrixWorld));
     // Ground foot positions use an upright frame, not the tilted visual torso.
     // The old IK inherited torso pitch and made the feet rock through the floor.
@@ -424,7 +425,8 @@ modelPose9=function(){
         setBoneDirection9(leg[2],toe,anklePos.add(toeDir));}
     }else ikAsset9(...leg,hero.g.localToWorld(foot),knee.transformDirection(hero.g.matrixWorld));
    // Aim the hand along the shot, and use natural relaxed/gripping finger curls.
-   if(pointing&&(!asset9.character76||asset9.character76==='spiderman')){const mid=a.bones.find(b=>b.name.includes(i===0?'left':'right')&&b.name.endsWith('handmiddle'))?.o||c[2].children.find(b=>b.isBone&&/middle/i.test(b.name));if(mid){let end=w.anchor||w.tow?.g.position.clone().add(V(0,1.4,0))||w.shotEnd;if(end){const wrist=c[2].getWorldPosition(V()),elbow=c[1].getWorldPosition(V());setBoneDirection9(c[2],mid,wrist.clone().add(wrist.clone().sub(elbow).normalize()));}}}
+   if(pointing) orientWebHand7612(c,i,w);
+
  }
  for(let i=0;i<2;i++){const w=webs[i];fingers7610(a,i,!!(w.anchor||w.tow||w.shotTime<.23));}
  // Smooth all joints across ability transitions, including after releasing the web.
@@ -646,7 +648,7 @@ extraRender = function(){
     imported7.visible = first || !tooClose;
     hands.visible = false;
     for (const m of asset9.meshes) {
-        const desired = first ? m.fp : m.full;
+        const desired = first ? ((['dive','glide','dash','ceiling'].includes(anim73.lastMode) && m.fpTraversal7611) || m.fp) : m.full;
         if (m.o.geometry !== desired) m.o.geometry = desired;
     }
     camera.updateMatrixWorld(true);
@@ -674,7 +676,7 @@ const status76=chooser76.querySelector('#characterStatus76'), buttons76=[];
 for(const c of roster76){const b=document.createElement('button');b.type='button';b.textContent=c.name;b.style.cssText='font-size:12px;padding:8px;white-space:normal';b.onclick=()=>switch76(c);chooser76.querySelector('#roster76').append(b);buttons76.push(b);if(c.source){const line=document.createElement('p');const a=document.createElement('a');a.href=c.source;a.target='_blank';a.rel='noopener';a.textContent=c.name+' — '+c.author;line.append(a,document.createTextNode(' · CC BY 4.0 · scaled and animated for WEB//RUNNER'));chooser76.querySelector('#credits76').append(line);}}
 function refresh76(){buttons76.forEach((b,i)=>{b.disabled=busy76;b.style.borderColor=roster76[i]===selected76?'#7ee7ff':'';});}
 async function switch76(c){if(busy76)return;busy76=true;pending76=c.id;refresh76();status76.textContent='Loading '+c.name+'…';const start=document.querySelector('#start');start.disabled=true;
-try{const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');const gltf=await new GLTFLoader().loadAsync(new URL('./'+c.id+'.glb',import.meta.url).href);await installAsset9(gltf,c.name,c.id==='spiderman'); asset9.character76=c.id; calibrate763(); if(c.id==='venom'||c.id==='ironspider')armMask7610(asset9); console.info("Skeletal first-person restored",c.id);selected76=c;specialUntil76=0;cooldown76=0;try{localStorage.setItem('webRunnerCharacter76',c.id)}catch{};status76.textContent=c.name+' · '+c.ability+' · '+[...asset9.arms,...asset9.legs].flat().filter(Boolean).length+'/12 mapped limb joints';for(const w of webs){for(const o of [w.rope,...w.strands])if(o.material?.color)o.material.color.setHex(c.color);}notice6(c.name+' selected');}catch(e){console.error(e);status76.textContent='Could not load '+c.name+': '+e.message;}finally{pending76=null;busy76=false;start.disabled=false;refresh76();}}
+try{const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');const gltf=await new GLTFLoader().loadAsync(new URL('./'+c.id+'.glb',import.meta.url).href);await installAsset9(gltf,c.name,c.id==='spiderman'); asset9.character76=c.id; calibrate763(); if(c.id==='venom'||c.id==='ironspider')armMask7610(asset9); else {for(const m of asset9.meshes){m.originalFP7611=m.fp;m.fp=m.full.clone();}armMask7610(asset9);for(const m of asset9.meshes){m.fpTraversal7611=m.fp;m.fp=m.originalFP7611;delete m.originalFP7611;}} console.info("Skeletal first-person restored",c.id);selected76=c;specialUntil76=0;cooldown76=0;try{localStorage.setItem('webRunnerCharacter76',c.id)}catch{};status76.textContent=c.name+' · '+c.ability+' · '+[...asset9.arms,...asset9.legs].flat().filter(Boolean).length+'/12 mapped limb joints';for(const w of webs){for(const o of [w.rope,...w.strands])if(o.material?.color)o.material.color.setHex(c.color);}notice6(c.name+' selected');}catch(e){console.error(e);status76.textContent='Could not load '+c.name+': '+e.message;}finally{pending76=null;busy76=false;start.disabled=false;refresh76();}}
 restore9.onclick=()=>switch76(roster76[0]);
 const abilityHUD76=document.createElement('div');abilityHUD76.style.cssText='position:fixed;bottom:18px;right:18px;pointer-events:none;background:#101d2bcc;color:white;padding:8px 12px;border-radius:8px;font:12px system-ui;z-index:8';document.body.append(abilityHUD76);
 window.addEventListener('keydown',e=>{if(e.code!=='KeyZ'||e.repeat||!active||!asset9||time<cooldown76)return;cooldown76=time+8;const forward=camera.getWorldDirection(V());forward.y=0;forward.normalize();switch(selected76.id){case 'miles':specialUntil76=time+4;break;case 'venom':vel.y=Math.max(vel.y,19);break;case 'gwen':vel.y=Math.max(vel.y,12);vel.addScaledVector(forward,8);break;case 'ironspider':vel.y=Math.max(vel.y,15);vel.addScaledVector(forward,5);break;case 'spiderman2099':vel.addScaledVector(forward,16);vel.y=Math.max(vel.y,4);break;case 'symbiote':vel.addScaledVector(forward,19);break;default:vel.addScaledVector(forward,10);break;}notice6(selected76.ability);});
@@ -689,7 +691,7 @@ function armMask7610(a){
  for(const m of a.meshes){
   const g=m.full, o=m.o, si=g.attributes.skinIndex, sw=g.attributes.skinWeight;
   if(!o.isSkinnedMesh||!si||!sw){m.fp.setIndex([]);m.fp.clearGroups();continue;}
-  const allowed=new Set();for(const chain of a.arms)chain[0].traverse(b=>{if(b.isBone)allowed.add(b);});
+  const allowed=new Set();for(const chain of a.arms)chain[0]?.traverse(b=>{if(b.isBone)allowed.add(b);});
   const flags=o.skeleton.bones.map(b=>allowed.has(b));const keep=new Uint8Array(si.count);
   for(let i=0;i<si.count;i++){let weight=0;for(let k=0;k<4;k++){const get=['getX','getY','getZ','getW'][k];if(flags[si[get](i)])weight+=sw[get](i);}keep[i]=weight>.45;}
   const idx=g.index, out=[];m.fp.clearGroups();
@@ -743,3 +745,39 @@ console.info("WEB//RUNNER v7.6.6 screen-space viewmodel framing");
 console.info("WEB//RUNNER v7.6.7 joint-oriented viewmodel");
 
 console.info("WEB//RUNNER v7.6.9 restored skeletal first-person rendering");
+
+// v7.6.11: eye position follows the animated anatomical head, while mouse aim stays independent.
+function followHead7611(a){
+ const id=a.character76||'spiderman';
+ const patterns={spiderman:/^mixamorighead$/,miles:/^head$/,spiderman2099:/^headx$/,symbiote:/^headx$/,ironspider:/^biphead$/,venom:/^headneckupper$/,gwen:/^headnecklower$/};
+ const bone=a.bones.find(b=>(patterns[id]||patterns.spiderman).test(b.name))?.o;
+ const up=V(0,1,0).applyQuaternion(hero.g.quaternion), forward=V(0,0,-1).applyQuaternion(hero.g.quaternion);
+ const eye=bone?bone.getWorldPosition(V()):hero.g.localToWorld(V(0,1.65,0));
+ eye.addScaledVector(up,id==='venom'?.19:.11).addScaledVector(forward,id==='venom'?.20:.13);
+ camera.position.copy(eye);camera.updateMatrixWorld(true);
+}
+console.info('WEB//RUNNER v7.6.11 head-follow camera');
+
+// v7.6.12: anatomical palm frame, target-driven shoulder and elbow.
+function orientWebHand7612(chain,i,w){
+ const h=chain[2],id=asset9.character76;
+ const digits=[];h.traverse(b=>{if(b!==h&&b.isBone&&(/index|middle|pinky|finger[01234]/i.test(b.name)||/^bone0*(17|20|23|26|29)(?![0-9])/i.test(b.name)))digits.push(b);});
+ const roots=digits.filter(b=>!digits.includes(b.parent));
+ const pick=(name,num)=>roots.find(b=>new RegExp(name+'|finger'+num+'(?![0-9])','i').test(b.name));
+ let index=pick('index',1),middle=pick('middle',2),little=pick('pinky',4);
+ if(id==='gwen'&&roots.length===5){const p=h.getWorldPosition(V());const thumb=roots.reduce((x,y)=>x.getWorldPosition(V()).distanceTo(p)<y.getWorldPosition(V()).distanceTo(p)?x:y);const sorted=roots.filter(b=>b!==thumb).sort((x,y)=>x.getWorldPosition(V()).distanceTo(thumb.getWorldPosition(V()))-y.getWorldPosition(V()).distanceTo(thumb.getWorldPosition(V())));[index,middle,,little]=sorted;}
+ if(!index||!middle||!little)return;
+ const wrist=h.getWorldPosition(V()),end=w.anchor||w.tow?.g.position.clone().add(V(0,1.4,0))||w.shotEnd;if(!end)return;
+ const knuckle=b=>{const child=b.children.find(x=>x.isBone);return /base|metacarpal/i.test(b.name)&&child?child.getWorldPosition(V()):b.getWorldPosition(V());};
+ const f=knuckle(middle).sub(wrist).normalize(),x=knuckle(index).sub(knuckle(little)).normalize();
+ const n=f.clone().cross(x).normalize().multiplyScalar(i===0?1:-1);if(n.lengthSq()<.5)return;
+ const aim=end.clone().sub(wrist).normalize();if(aim.lengthSq()<.5)return;
+ const up=V(0,1,0).applyQuaternion(camera.quaternion);let finger=up.addScaledVector(aim,-up.dot(aim));if(finger.lengthSq()<.01)finger=V(1,0,0).applyQuaternion(camera.quaternion).addScaledVector(aim,-V(1,0,0).applyQuaternion(camera.quaternion).dot(aim));finger.normalize();
+ // Palm points toward the anchor; fingers tilt forward rather than sideways.
+ const desiredN=aim.clone().multiplyScalar(.94).addScaledVector(finger,-.34).normalize();
+ const desiredF=finger.clone().multiplyScalar(.94).addScaledVector(aim,.34).normalize();
+ const q1=new T.Quaternion().setFromUnitVectors(n,desiredN);const rotated=f.clone().applyQuaternion(q1);rotated.addScaledVector(desiredN,-rotated.dot(desiredN)).normalize();
+ const angle=Math.atan2(desiredN.dot(rotated.clone().cross(desiredF)),rotated.dot(desiredF));
+ const q2=new T.Quaternion().setFromAxisAngle(desiredN,angle);const world=h.getWorldQuaternion(new T.Quaternion());h.quaternion.copy(h.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(q2.multiply(q1).multiply(world))).normalize();h.updateWorldMatrix(true,true);
+}
+console.info('WEB//RUNNER v7.6.12 target-driven arm and palm alignment');
