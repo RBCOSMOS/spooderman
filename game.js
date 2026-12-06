@@ -787,3 +787,39 @@ function orientWebHand7612(chain,i,w){
 console.info('WEB//RUNNER v7.6.12 target-driven arm and palm alignment');
 
 console.info("WEB//RUNNER v7.6.13 constrained wrist and reach");
+
+// v7.6.14: reusable, braided 3D silk meshes. Physics and rig are unchanged.
+function silkMesh7614(){
+ const N=192,S=6,F=3, count=F*(N+1)*S;
+ const g=new T.BufferGeometry(),p=new Float32Array(count*3),n=new Float32Array(count*3),ix=[];
+ for(let f=0;f<F;f++)for(let j=0;j<N;j++)for(let k=0;k<S;k++){
+  const a=(f*(N+1)+j)*S+k,b=(f*(N+1)+j)*S+(k+1)%S;
+  ix.push(a,b,a+S,b,b+S,a+S);
+ }
+ g.setAttribute('position',new T.BufferAttribute(p,3).setUsage(T.DynamicDrawUsage));g.setAttribute('normal',new T.BufferAttribute(n,3).setUsage(T.DynamicDrawUsage));g.setIndex(ix);
+ const m=new T.MeshStandardMaterial({color:0xeaf4ff,roughness:.68,metalness:.03,side:T.DoubleSide,emissive:0x242b32,emissiveIntensity:.3});
+ const mesh=new T.Mesh(g,m);mesh.frustumCulled=false;mesh.visible=false;scene.add(mesh);return {mesh,N,S,F,p,n};
+}
+function updateSilk7614(s,line,w){
+ s.mesh.visible=!!line?.visible;if(!s.mesh.visible)return;
+ const attr=line.geometry.attributes.position,a=V().fromBufferAttribute(attr,0),b=V().fromBufferAttribute(attr,1),d=b.clone().sub(a),len=d.length();
+ if(!Number.isFinite(len)||len<.015){s.mesh.visible=false;return;}
+ const axis=d.clone().normalize(),u=axis.clone().cross(Math.abs(axis.y)>.95?V(1,0,0):V(0,1,0)).normalize(),v=axis.clone().cross(u);
+ const shooting=w.shotTime<.12, sag=Math.min(shooting?.65:.22,len*(shooting?.025:.006)),cycles=Math.min(45,Math.max(1,len*1.4));
+ const color=line===w.cornerLine7?w.rope.material.color:line.material.color;s.mesh.material.color.copy(color);s.mesh.material.emissive.copy(color).multiplyScalar(.12);
+ const dark=asset9?.character76==='venom'||asset9?.character76==='symbiote';if(dark){s.mesh.material.color.lerp(new T.Color(0x59616c),.28);}
+ let q=0;
+ for(let f=0;f<s.F;f++)for(let j=0;j<=s.N;j++){
+  const t=j/s.N,env=Math.sin(Math.PI*t),phase=t*cycles*Math.PI*2+f*Math.PI*2/3;
+  const radius=(.012+Math.min(.012,len*.00015))*(.85+.15*Math.sin(t*51+f))* (1+.45*Math.pow(1-t,8));
+  const braid=radius*.85*(.35+.65*env),wave=env*(shooting?.09:.018)*Math.sin(t*19-time*10);
+  const x=a.x+d.x*t+u.x*(Math.cos(phase)*braid+wave)+v.x*Math.sin(phase)*braid;
+  const y=a.y+d.y*t+u.y*(Math.cos(phase)*braid+wave)+v.y*Math.sin(phase)*braid-sag*env;
+  const z=a.z+d.z*t+u.z*(Math.cos(phase)*braid+wave)+v.z*Math.sin(phase)*braid;
+  for(let k=0;k<s.S;k++){const angle=k*2*Math.PI/s.S,co=Math.cos(angle),si=Math.sin(angle),nx=u.x*co+v.x*si,ny=u.y*co+v.y*si,nz=u.z*co+v.z*si;s.p[q]=x+nx*radius;s.n[q++]=nx;s.p[q]=y+ny*radius;s.n[q++]=ny;s.p[q]=z+nz*radius;s.n[q++]=nz;}
+ }
+ s.mesh.geometry.attributes.position.needsUpdate=true;s.mesh.geometry.attributes.normal.needsUpdate=true;
+}
+const silk7614=webs.map(w=>{for(const l of [w.rope,...w.strands,w.cornerLine7])if(l)l.material.visible=false;return [silkMesh7614(),silkMesh7614()];});
+const priorSilk7614=extraRender;extraRender=function(){priorSilk7614();webs.forEach((w,i)=>{updateSilk7614(silk7614[i][0],w.rope,w);updateSilk7614(silk7614[i][1],w.cornerLine7,w);});};
+console.info('WEB//RUNNER v7.6.14 braided silk rendering');
