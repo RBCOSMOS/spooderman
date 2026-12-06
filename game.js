@@ -195,7 +195,16 @@ function wallContact7(b,n,move,dt){if(!keys.Space||!move.lengthSq()||inside)retu
 // Wrapped web segments: ray-test obstructions and route through an exterior corner instead of tunnelling through walls.
 for(let w of webs){w.cornerLine7=new T.Line(new T.BufferGeometry().setFromPoints([V(),V()]),new T.LineBasicMaterial({color:0xe9ffff}));w.cornerLine7.frustumCulled=false;w.cornerLine7.visible=false;scene.add(w.cornerLine7)}
 let wrapTick7=-1;
-function updateCorners7(){if(time-wrapTick7<.075)return;wrapTick7=time;for(let w of webs){if(!w.original7||!w.anchor)continue;let start=pos.clone().add(V(0,1.4,0)),end=w.original7,delta=end.clone().sub(start),len=delta.length();if(len<3)continue;let rr=new T.Raycaster(start,delta.normalize(),.35,Math.max(.35,len-1.2));let hits=rr.intersectObjects(buildings.filter(b=>b!==inside).map(b=>b.b),false),hit=hits[0];if(!hit){w.anchor=end.clone();w.corner7=null;w.cornerLine7.visible=false;continue}let b=buildings.find(b=>b.b===hit.object);if(!b)continue;let candidates=[];for(let x of [-1,1])for(let z of [-1,1])candidates.push(V(b.x+x*(b.w/2+.45),clamp7(hit.point.y,.4,b.h+.3),b.z+z*(b.d/2+.45)));candidates.push(V(clamp7(hit.point.x,b.x-b.w/2,b.x+b.w/2),b.h+.5,clamp7(hit.point.z,b.z-b.d/2,b.z+b.d/2)));let score=c=>{let d=c.clone().sub(start),r=new T.Raycaster(start,d.clone().normalize(),.3,Math.max(.3,d.length()-.4));return d.length()+c.distanceTo(end)+(r.intersectObject(b.b,false).length?1e4:0)};candidates.sort((a,b)=>score(a)-score(b));if(score(candidates[0])>=1e4)continue;w.corner7=candidates[0];w.anchor=w.corner7.clone();w.length=Math.max(3,start.distanceTo(w.anchor)+.4);let a=w.cornerLine7.geometry.attributes.position;a.setXYZ(0,...w.corner7.toArray());a.setXYZ(1,...end.toArray());a.needsUpdate=true;w.cornerLine7.visible=true;}}
+function updateCorners7(){
+ if(time-wrapTick7<.035)return;wrapTick7=time;
+ for(let i=0;i<webs.length;i++){
+  const w=webs[i];if(!w.anchor||!w.original7)continue;
+  const start=pos.clone().add(V(0,1.4,0)),delta=w.anchor.clone().sub(start),len=delta.length();
+  if(len<1.5)continue;
+  const hit=new T.Raycaster(start,delta.normalize(),.35,len-.65).intersectObjects(buildings.filter(b=>b!==inside).map(b=>b.b),false)[0];
+  if(hit)release(i); // Never redirect a taut rope around a building.
+ }
+}
 // NPCs share a low-overhead skinned geometry with varied faces, clothing, hair, shoes and accessories.
 const npcGeo7=geo6.clone();npcGeo7.clearGroups();for(let [i,g] of GR6.entries()){let m=i===1?2:i===0?0:i<4?0:i<6?0:1;npcGeo7.addGroup(g[0],g[1],m)}
 // Explicit arm/leg group materials: torso shirt, head skin, arms shirt/skin, legs pants/shoes.
@@ -851,8 +860,8 @@ function traverse80(dt,move,f){
    d.divideScalar(dist);
    const radial=vel.dot(d), count=webs.filter(x=>x.anchor).length;
    const force=(keys.KeyF?60:34)*Math.min(1,dist/8)/Math.sqrt(count);
-   if(radial<40)vel.addScaledVector(d,dt*force);
-   w.length=Math.min(w.length,dist+1.2);
+   if(radial<24)vel.addScaledVector(d,Math.min(dt*force,24-radial));
+   // Rope length remains fixed unless the player explicitly reels in.
    if(w.anchor.y>pos.y+4&&pos.y<4&&vel.y<5)vel.y+=dt*12/count;
   }
  }
@@ -862,7 +871,8 @@ function constraint80(w,dt){
  const d=pos.clone().add(V(0,1.4,0)).sub(w.anchor),dist=d.length();if(dist<.001||dist<=w.length)return;
  d.divideScalar(dist);const excess=dist-w.length;
  // Bounded positional correction prevents explosive snapping with two anchors.
- pos.addScaledVector(d,-Math.min(excess,.65));const outward=vel.dot(d);
+ if(excess>Math.max(3,w.length*.18)){release(webs.indexOf(w));return;}
+ pos.addScaledVector(d,-Math.min(excess,dt*6));const outward=vel.dot(d);
  if(outward>0)vel.addScaledVector(d,-outward);
 }
 function camera80(desired,look,focus){
@@ -896,4 +906,4 @@ const r=random75(i,j);if(r()<.55){part81(g,1.6,.15,.48,metal81,x+7,.78,z+15);par
 function update81(){const now=performance.now(),dt=Math.min(.05,Math.max(0,(now-city81.last)/1000));city81.last=now;const enabled=!inside&&!underground;city81.root.visible=enabled;for(const c of cars)c.g.visible=false;if(!enabled)return;const cx=Math.floor(pos.x/48),cz=Math.floor(pos.z/48);for(const [k,b] of city81.blocks){const [i,j]=k.split(',').map(Number);if(Math.abs(i-cx)>3||Math.abs(j-cz)>3){b.g.removeFromParent();city81.blocks.delete(k);}}for(let i=cx-3;i<=cx+3;i++)for(let j=cz-3;j<=cz+3;j++){const k=i+','+j;if(!city81.blocks.has(k))city81.blocks.set(k,block81(i,j));const b=city81.blocks.get(k);for(let a=0;a<2;a++){const go=signal81(a,time+i*2+j*3);b.lights[a][0].material=go?off81:red81;b.lights[a][1].material=go?go81:off81;}}
 for(const a of city81.vehicles){const along=a.axis?pos.x:pos.z,base=a.axis?pos.z:pos.x;if(Math.abs(a.p-along)>190||Math.abs(a.lane-base)>230)reset81(a,false);const cross=a.dir>0?Math.ceil((a.p+1e-6)/48)*48:Math.floor((a.p-1e-6)/48)*48;const gap=(cross-a.p)*a.dir;const i=a.axis?Math.round(cross/48):Math.round(a.lane/48),j=a.axis?Math.round(a.lane/48):Math.round(cross/48);let target=12;if(gap>7&&gap<22&&!signal81(a.axis,time+i*2+j*3))target=Math.min(target,Math.max(0,(gap-8)*1.1));for(const b of city81.vehicles){if(b===a||b.axis!==a.axis||b.dir!==a.dir||Math.abs(b.lane-a.lane)>.1)continue;const d=(b.p-a.p)*a.dir;if(d>0&&d<15)target=Math.min(target,Math.max(0,(d-6)*1.2));}if(active){a.speed=T.MathUtils.lerp(a.speed,target,1-Math.exp(-dt*4));a.p+=a.speed*dt*a.dir;}a.g.position.set(a.axis?a.p:a.lane,0,a.axis?a.lane:a.p);a.g.rotation.y=a.axis?-a.dir*Math.PI/2:a.dir>0?Math.PI:0;}
 for(const a of city81.walkers){const along=a.axis?pos.x:pos.z,base=a.axis?pos.z:pos.x;if(Math.abs(a.p-along)>170||Math.abs(a.lane-base)>230)reset81(a,true);const speed=1.2+(a.i%5)*.15;if(active)a.p+=dt*speed*a.dir;const phase=time*7+a.i;for(let k=0;k<2;k++){a.legs[k].rotation.x=Math.sin(phase+k*Math.PI)*.45;a.arms[k].rotation.x=-a.legs[k].rotation.x*.7;}a.g.position.set(a.axis?a.p:a.lane,.35,a.axis?a.lane:a.p);a.g.rotation.y=a.axis?-a.dir*Math.PI/2:a.dir>0?Math.PI:0;}}
-const before81=extraRender;extraRender=function(){before81();update81();};console.info('WEB//RUNNER v8.1 living city');
+const before81=extraRender;extraRender=function(){before81();update81();};console.info('WEB//RUNNER v8.1.1 stable webs');
