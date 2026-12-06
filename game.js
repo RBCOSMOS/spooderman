@@ -410,7 +410,7 @@ modelPose9=function(){
    if(a.rest763){const shoulderRest=a.rest763[i][0],hipRest=a.rest763[i+2][0];hand.x+=shoulderRest.x-s*.23;hand.y+=shoulderRest.y-1.4;hand.z+=shoulderRest.z;foot.x+=hipRest.x-s*.14;}
    let target=hero.g.localToWorld(hand);const shoulder=c[0].getWorldPosition(V());let len=shoulder.distanceTo(c[1].getWorldPosition(V()))+c[1].getWorldPosition(V()).distanceTo(c[2].getWorldPosition(V()));
    if(fired){let anchor=w.anchor||w.tow?.g.position.clone().add(V(0,1.4,0))||w.shotEnd;let d=anchor?anchor.clone().sub(shoulder).normalize():camera.getWorldDirection(V());target=shoulder.clone().addScaledVector(d,len*.95);pointing=true;}
-   if(false){let fp=null;if(mode==='chute')fp=V(s*.30,.14,-.25);else if(wall||mode==='ceiling')fp=V(s*.26,-.18+stride*.24,-.50);else if(locomotion&&gaitBlend>.02){const swing=groundGait74(st.walkPhase+i*.5,gaitBlend,runBlend).arm;fp=V(s*.26,-.56-swing*.055,-.27+swing*.13);}else if(mode==='jump'||mode==='fall')fp=V(s*.34,-.46,-.39);if(fp)target=fp.applyQuaternion(camera.quaternion).add(camera.position);}
+   if(false){let fp=null;if(fired)fp=V(s*.23,-.23,-.55);else if(mode==='glide')fp=V(s*.62,-.38,-.42);else if(mode==='dash'||mode==='dive')fp=V(s*.26,-.57,-.17);else if(mode==='chute')fp=V(s*.30,.14,-.25);else if(wall||mode==='ceiling')fp=V(s*.26,-.18+stride*.24,-.50);else if(locomotion&&gaitBlend>.02){const swing=groundGait74(st.walkPhase+i*.5,gaitBlend,runBlend).arm;fp=V(s*.26,-.56-swing*.055,-.27+swing*.13);}else if(mode==='jump'||mode==='fall')fp=V(s*.34,-.46,-.39);if(fp)target=fp.applyQuaternion(camera.quaternion).add(camera.position);}
    ikAsset9(...c,target,pole.transformDirection(hero.g.matrixWorld));
     // Ground foot positions use an upright frame, not the tilted visual torso.
     // The old IK inherited torso pitch and made the feet rock through the floor.
@@ -695,7 +695,7 @@ console.log('WEB//RUNNER v7.6 Spider-Verse');
 // 7.6.2: textured viewmodel extracted from the selected rig, not placeholder hands.
 const fp762=new T.Group();
 const fpScene764=new T.Scene();fpScene764.add(fp762);
-const fpCamera764=new T.OrthographicCamera(-innerWidth/innerHeight,innerWidth/innerHeight,1,-1,.01,20);
+const fpCamera764=new T.PerspectiveCamera(65,innerWidth/innerHeight,.025,20);
 fpScene764.add(new T.HemisphereLight(0xffffff,0x8594b2,2.2));
 const fpLight764=new T.DirectionalLight(0xffffff,2.4);fpLight764.position.set(2,4,3);fpScene764.add(fpLight764);
 fp762.visible=false;
@@ -727,36 +727,34 @@ function buildFP762(){
 }
 const render762=extraRender;
 extraRender=function(){render762();hands.visible=false;fp762.visible=!!asset9&&first;
- for(const arm of fp762.children){const i=arm.userData.side,sign=i?1:-1,w=webs[i],box=arm.userData.bounds;if(!box||box.isEmpty()){arm.visible=false;continue;}arm.visible=true;
- const fired=!!(w.anchor||w.tow||w.shotTime<.23),swing=Math.sin(time*8+i*Math.PI)*Math.min(1,Math.hypot(vel.x,vel.z)/8);
- const aspect=innerWidth/innerHeight;
- // Orient the actual hand end upward, independent of the authored bone axes.
- const distal=arm.userData.tip.clone();
- const proximal=box.getCenter(V());
- const direction=distal.clone().sub(proximal);
- if(direction.lengthSq()<1e-8)direction.copy(arm.userData.wrist);
- if(direction.lengthSq()<1e-8)direction.set(0,0,-1);
- direction.normalize();
- arm.quaternion.setFromUnitVectors(direction,V(sign*-.12,.97,-.20).normalize());
- const q=arm.quaternion, bounds=arm.userData.orientedBounds||new T.Box3(), v=V();
- if(!arm.userData.orientedBounds)for(const mesh of arm.children){const g=mesh.geometry,p=g.attributes.position;for(let k=0;k<g.index.count;k++)bounds.expandByPoint(v.fromBufferAttribute(p,g.index.getX(k)).applyQuaternion(q));}
- arm.userData.orientedBounds=bounds;
- const size=bounds.getSize(V());
- const scale=Math.min((fired?1.50:1.35)/Math.max(size.y,.001),aspect*.50/Math.max(size.x,.001),5/Math.max(size.z,.001));
- arm.scale.setScalar(scale);
- const hand=distal.applyQuaternion(q).multiplyScalar(scale);
- arm.position.set(sign*aspect*.32-hand.x,-.40+(fired?.20:0)+swing*.05-hand.y,-8-hand.z);
- // Keep the proximal end outside the lower viewport, never floating in view.
- const bottom=arm.position.y+bounds.min.y*scale;
- if(bottom> -1.06)arm.position.y-=bottom+1.06;
-
+ if(!fp762.visible)return;
+ fpCamera764.fov=camera.fov;fpCamera764.aspect=camera.aspect;fpCamera764.updateProjectionMatrix();
+ const mode=selectPose73();
+ for(const arm of fp762.children){const i=arm.userData.side,sign=i?1:-1,w=webs[i],box=arm.userData.bounds;if(!box||box.isEmpty()){arm.visible=false;continue;}
+ const fired=!!(w.anchor||w.tow||(w.shotEnd&&w.shotTime<.23));
+ const moving=Math.min(1,Math.hypot(vel.x,vel.z)/8), gait=Math.sin(time*8+i*Math.PI)*moving;
+ const wrist=arm.userData.wrist.clone(),tip=arm.userData.tip.clone();
+ const direction=tip.clone();if(direction.lengthSq()<1e-8)direction.copy(wrist);if(direction.lengthSq()<1e-8)direction.set(0,0,-1);direction.normalize();
+ const len=Math.max(.001,wrist.length());arm.scale.setScalar(.31/len);
+ const base=V(sign*.32,-.43,-.15), target=V(sign*.23,-.30,-.65);
+ if(fired){target.set(sign*.19,-.19,-.67);const end=w.anchor||w.tow?.g.position||w.shotEnd;if(end){const d=end.clone().sub(camera.position).applyQuaternion(camera.quaternion.clone().invert()).normalize();target.x+=T.MathUtils.clamp(d.x,-.65,.65)*.18;target.y+=T.MathUtils.clamp(d.y,-.6,.8)*.16;}}
+ else if(mode==='glide'){target.set(sign*.60,-.34,-.57);}
+ else if(mode==='chute'){target.set(sign*.29,.02,-.55);}
+ else if(mode==='climb'||mode==='ceiling'){target.set(sign*.25,-.17+gait*.13,-.58);}
+ else if(mode==='idle'||mode==='run'){target.set(sign*.28,-.48+gait*.035,-.49+gait*.08);}
+ else if(mode==='dash'||mode==='dive'){target.set(sign*.25,-.43,-.58);}
+ const aim=target.clone().sub(base).normalize();arm.quaternion.setFromUnitVectors(direction,aim);
+ // Keep the wrist at the action target and the forearm extending toward the viewer.
+ arm.position.copy(target).sub(wrist.applyQuaternion(arm.quaternion).multiplyScalar(arm.scale.x));
+ arm.visible=fired||mode!=='idle'||moving>.05;
+ if(fired&&w.rope.visible){const origin=target.clone().applyQuaternion(camera.quaternion).add(camera.position);const p=w.rope.geometry.attributes.position;p.setXYZ(0,origin.x,origin.y,origin.z);p.needsUpdate=true;}
  }
 };
 // Independent viewmodel pass: no world depth, no city clipping or post-process blur.
 const renderWorld764=renderer.render;
 renderer.render=function(sc,cam){const result=renderWorld764.call(renderer,sc,cam);if(sc!==scene||cam!==camera||!first||!fp762.visible)return result;
  const previous=renderer.autoClear;const target=renderer.getRenderTarget();
- try{fpCamera764.left=-innerWidth/innerHeight;fpCamera764.right=innerWidth/innerHeight;fpCamera764.updateProjectionMatrix();renderer.autoClear=false;renderer.clearDepth();nativeRender(fpScene764,fpCamera764);}finally{renderer.autoClear=previous;renderer.setRenderTarget(target);}return result;
+ try{fpCamera764.aspect=camera.aspect;fpCamera764.fov=camera.fov;fpCamera764.updateProjectionMatrix();renderer.autoClear=false;renderer.clearDepth();nativeRender(fpScene764,fpCamera764);}finally{renderer.autoClear=previous;renderer.setRenderTarget(target);}return result;
 };
 
 // 7.6.3: normalize the anatomical rig, not accessory/mesh bounds.
@@ -790,3 +788,5 @@ console.info("WEB//RUNNER v7.6.5 arm orientation and framing");
 console.info("WEB//RUNNER v7.6.6 screen-space viewmodel framing");
 
 console.info("WEB//RUNNER v7.6.7 joint-oriented viewmodel");
+
+console.info("WEB//RUNNER v7.6.8 perspective forward-reaching arms");
