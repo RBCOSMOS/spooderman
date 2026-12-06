@@ -412,7 +412,7 @@ modelPose9=function(){
    if(a.rest763){const shoulderRest=a.rest763[i][0],hipRest=a.rest763[i+2][0];hand.x+=shoulderRest.x-s*.23;hand.y+=shoulderRest.y-1.4;hand.z+=shoulderRest.z;foot.x+=hipRest.x-s*.14;}
    let target=hero.g.localToWorld(hand);const shoulder=c[0].getWorldPosition(V());let len=shoulder.distanceTo(c[1].getWorldPosition(V()))+c[1].getWorldPosition(V()).distanceTo(c[2].getWorldPosition(V()));
    if(fired){let anchor=w.anchor||w.tow?.g.position.clone().add(V(0,1.4,0))||w.shotEnd;let d=anchor?anchor.clone().sub(shoulder).normalize():camera.getWorldDirection(V());target=shoulder.clone().addScaledVector(d,len*.83);pointing=true;}
-   if(first){let fp=null;if(fired){const anchor=w.anchor||w.tow?.g.position.clone().add(V(0,1.4,0))||w.shotEnd;const dir=anchor?anchor.clone().sub(camera.position).normalize():camera.getWorldDirection(V());const local=dir.applyQuaternion(camera.quaternion.clone().invert());fp=V(s*.23,-.25,-.42).addScaledVector(local,.28);fp.x=T.MathUtils.clamp(fp.x,-.65,.65);fp.y=T.MathUtils.clamp(fp.y,-.42,.28);fp.z=Math.min(-.28,fp.z);}else if(mode==='glide')fp=V(s*.62,-.38,-.42);else if(mode==='dash'||mode==='dive')fp=V(s*.26,-.57,-.17);else if(mode==='chute')fp=V(s*.30,.14,-.25);else if(wall||mode==='ceiling')fp=V(s*.26,-.18+stride*.24,-.50);else if(locomotion&&gaitBlend>.02){const swing=groundGait74(st.walkPhase+i*.5,gaitBlend,runBlend).arm;fp=V(s*.26,-.56-swing*.055,-.27+swing*.13);}else if(mode==='jump'||mode==='fall')fp=V(s*.34,-.46,-.39);if(fp)target=fp.applyQuaternion(camera.quaternion).add(camera.position);if(fired){const delta=target.clone().sub(shoulder);if(delta.length()>len*.84)target=shoulder.clone().addScaledVector(delta.normalize(),len*.84);pole=V(s*.65,-1,.15).applyQuaternion(camera.quaternion).transformDirection(hero.g.matrixWorld.clone().invert());}}
+   if(first){let fp=null;if(fired){const anchor=w.anchor||w.tow?.g.position.clone().add(V(0,1.4,0))||w.shotEnd;const dir=anchor?anchor.clone().sub(camera.position).normalize():camera.getWorldDirection(V());const local=dir.applyQuaternion(camera.quaternion.clone().invert());fp=V(s*.24,-.30,-.62).addScaledVector(local,.18);fp.x=T.MathUtils.clamp(fp.x,-.43,.43);fp.y=T.MathUtils.clamp(fp.y,-.43,.12);fp.z=Math.min(-.49,fp.z);}else if(mode==='glide')fp=V(s*.62,-.38,-.42);else if(mode==='dash'||mode==='dive')fp=V(s*.26,-.57,-.17);else if(mode==='chute')fp=V(s*.30,.14,-.25);else if(wall||mode==='ceiling')fp=V(s*.26,-.18+stride*.24,-.50);else if(locomotion&&gaitBlend>.02){const swing=groundGait74(st.walkPhase+i*.5,gaitBlend,runBlend).arm;fp=V(s*.26,-.56-swing*.055,-.27+swing*.13);}else if(mode==='jump'||mode==='fall')fp=V(s*.34,-.46,-.39);if(fp)target=fp.applyQuaternion(camera.quaternion).add(camera.position);if(fired){const delta=target.clone().sub(shoulder);if(delta.length()>len*.84)target=shoulder.clone().addScaledVector(delta.normalize(),len*.84);pole=V(s*.65,-1,.15).applyQuaternion(camera.quaternion).transformDirection(hero.g.matrixWorld.clone().invert());}}
    ikAsset9(...c,target,pole.transformDirection(hero.g.matrixWorld));
     // Ground foot positions use an upright frame, not the tilted visual torso.
     // The old IK inherited torso pitch and made the feet rock through the floor.
@@ -774,10 +774,16 @@ function orientWebHand7612(chain,i,w){
  const aim=end.clone().sub(wrist).normalize();if(aim.lengthSq()<.5)return;
  const up=V(0,1,0).applyQuaternion(camera.quaternion);let finger=up.addScaledVector(aim,-up.dot(aim));if(finger.lengthSq()<.01)finger=V(1,0,0).applyQuaternion(camera.quaternion).addScaledVector(aim,-V(1,0,0).applyQuaternion(camera.quaternion).dot(aim));finger.normalize();
  // Palm points toward the anchor; fingers tilt forward rather than sideways.
- const desiredN=aim.clone().multiplyScalar(.94).addScaledVector(finger,-.34).normalize();
- const desiredF=finger.clone().multiplyScalar(.94).addScaledVector(aim,.34).normalize();
+ // Align fingers primarily with the forearm, then allow a modest wrist extension.
+ const fore=wrist.clone().sub(chain[1].getWorldPosition(V())).normalize();
+ const desiredF=fore.clone().lerp(aim,.22).normalize();
+ let desiredN=aim.clone().addScaledVector(desiredF,-aim.dot(desiredF));
+ if(desiredN.lengthSq()<.04)desiredN=finger.clone().negate().addScaledVector(desiredF,finger.dot(desiredF));
+ desiredN.normalize();
  const q1=new T.Quaternion().setFromUnitVectors(n,desiredN);const rotated=f.clone().applyQuaternion(q1);rotated.addScaledVector(desiredN,-rotated.dot(desiredN)).normalize();
  const angle=Math.atan2(desiredN.dot(rotated.clone().cross(desiredF)),rotated.dot(desiredF));
- const q2=new T.Quaternion().setFromAxisAngle(desiredN,angle);const world=h.getWorldQuaternion(new T.Quaternion());h.quaternion.copy(h.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(q2.multiply(q1).multiply(world))).normalize();h.updateWorldMatrix(true,true);
+ const q2=new T.Quaternion().setFromAxisAngle(desiredN,angle);const world=h.getWorldQuaternion(new T.Quaternion());const correction=q2.multiply(q1).normalize(); const radians=2*Math.acos(Math.min(1,Math.abs(correction.w))); if(radians>1.05)correction.copy(new T.Quaternion().slerp(correction,1.05/radians)); h.quaternion.copy(h.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(correction.multiply(world))).normalize();h.updateWorldMatrix(true,true);
 }
 console.info('WEB//RUNNER v7.6.12 target-driven arm and palm alignment');
+
+console.info("WEB//RUNNER v7.6.13 constrained wrist and reach");
