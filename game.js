@@ -370,9 +370,9 @@ modelPose9=function(){
    if(!first)offset.addScaledVector(V(1,0,0).applyQuaternion(upright74),.017*Math.sin(cycle)*gaitBlend);
  }
  if(mode==='swing'){if(!first){heading=speed>3?Math.atan2(-vel.x,-vel.z):-yaw;pitch73=T.MathUtils.clamp(-.25+vel.y*.013,-.72,.45);roll=webs[0].anchor&&!webs[1].anchor?-.16:webs[1].anchor&&!webs[0].anchor?.16:0;}}
- if(mode==='glide'){pitch73=first?-.32:-1.27;roll=first?0:T.MathUtils.clamp(-vel.clone().dot(V(Math.cos(yaw),0,Math.sin(yaw)))*.015,-.3,.3);}
- if(mode==='dash')pitch73=first?-.22:-1.45;
- if(mode==='dive'){pitch73=first?-.48:-2.68;roll=first?0:.12*Math.sin(time*3);}
+ if(mode==='glide'){pitch73=-Math.PI/2;roll=first?0:T.MathUtils.clamp(-vel.clone().dot(V(Math.cos(yaw),0,Math.sin(yaw)))*.015,-.3,.3);}
+ if(mode==='dash')pitch73=-Math.PI/2;
+ if(mode==='dive'){pitch73=-Math.PI;roll=first?0:.12*Math.sin(time*3);}
  if(mode==='chute'){pitch73=first?0:.12;roll=first?0:.07*Math.sin(time*2);}
  if(mode==='jump'||mode==='fall')pitch73=first?0:mode==='jump'?-.20:.12;
  if(mode==='trick'){pitch73=-(1-flip)*Math.PI*2;roll=.25*Math.sin((1-flip)*Math.PI);}
@@ -397,9 +397,9 @@ modelPose9=function(){
     case'jump':hand.set(s*.36,1.33,-.25);foot.set(s*.17,.34+(i===0?.17:0),i===0?-.28:.32);break;
     case'fall':hand.set(s*.50,1.32,-.10);foot.set(s*.19,.28,.26+i*.10);break;
     case'swing':hand.set(s*.43,1.33,.03);foot.set(s*.17,i===0?.38:.23,i===0?-.25:.36);break;
-    case'glide':hand.set(s*.73,1.45,-.14);pole.set(s*.6,-.28,.32);foot.set(s*.12,.13,.22+i*.035);break;
+    case'glide':hand.set(s*.73,1.45,-.14);pole.set(s*.6,-.28,.32);foot.set(s*.12,.08,.06);break;
     case'dash':hand.set(s*.22,1.19,.48);pole.set(s*.65,.15,.6);foot.set(s*.13,.15,.18+i*.05);break;
-    case'dive':hand.set(s*.22,1.09,.23);pole.set(s*.65,-.1,.55);foot.set(s*.11,.14,.18);break;
+    case'dive':hand.set(s*.22,1.09,.23);pole.set(s*.65,-.1,.55);foot.set(s*.10,.08,.04);break;
     case'chute':hand.set(s*.33,2.03,-.09);pole.set(s*.85,-.38,.28);foot.set(s*.16,.28,.16+i*.09);break;
     case'climb':hand.set(s*.28,1.49+stride*.38,-.34);pole.set(s*.85,-.55,.15);foot.set(s*.19,.27-stride*.20,-.33);knee.set(s*.55,0,-1);break;
     case'ceiling':hand.set(s*.31,1.68+stride*.17,-.23);foot.set(s*.18,.29-stride*.14,-.25);break;
@@ -408,7 +408,7 @@ modelPose9=function(){
    }
    let target=hero.g.localToWorld(hand);const shoulder=c[0].getWorldPosition(V());let len=shoulder.distanceTo(c[1].getWorldPosition(V()))+c[1].getWorldPosition(V()).distanceTo(c[2].getWorldPosition(V()));
    if(fired){let anchor=w.anchor||w.tow?.g.position.clone().add(V(0,1.4,0))||w.shotEnd;let d=anchor?anchor.clone().sub(shoulder).normalize():camera.getWorldDirection(V());target=shoulder.clone().addScaledVector(d,len*.95);pointing=true;}
-   if(first){let fp=null;if(fired)fp=V(s*.23,-.23,-.55);else if(mode==='glide')fp=V(s*.62,-.38,-.42);else if(mode==='dash'||mode==='dive')fp=V(s*.26,-.57,-.17);else if(mode==='chute')fp=V(s*.30,.14,-.25);else if(wall||mode==='ceiling')fp=V(s*.26,-.18+stride*.24,-.50);else if(locomotion&&gaitBlend>.02){const swing=groundGait74(st.walkPhase+i*.5,gaitBlend,runBlend).arm;fp=V(s*.26,-.56-swing*.055,-.27+swing*.13);}else if(mode==='jump'||mode==='fall')fp=V(s*.34,-.46,-.39);if(fp)target=fp.applyQuaternion(camera.quaternion).add(camera.position);}
+   if(first&&!fired&&!fly){let fp=null;if(mode==='chute')fp=V(s*.30,.14,-.25);else if(wall||mode==='ceiling')fp=V(s*.26,-.18+stride*.24,-.50);else if(locomotion&&gaitBlend>.02){const swing=groundGait74(st.walkPhase+i*.5,gaitBlend,runBlend).arm;fp=V(s*.26,-.56-swing*.055,-.27+swing*.13);}else if(mode==='jump'||mode==='fall')fp=V(s*.34,-.46,-.39);if(fp)target=fp.applyQuaternion(camera.quaternion).add(camera.position);}
    ikAsset9(...c,target,pole.transformDirection(hero.g.matrixWorld));
     // Ground foot positions use an upright frame, not the tilted visual torso.
     // The old IK inherited torso pitch and made the feet rock through the floor.
@@ -421,7 +421,7 @@ modelPose9=function(){
         setBoneDirection9(leg[2],toe,anklePos.add(toeDir));}
     }else ikAsset9(...leg,hero.g.localToWorld(foot),knee.transformDirection(hero.g.matrixWorld));
    // Aim the hand along the shot, and use natural relaxed/gripping finger curls.
-   if(pointing){const mid=a.bones.find(b=>b.name.includes(i===0?'left':'right')&&b.name.endsWith('handmiddle'))?.o||c[2].children.find(b=>b.isBone&&/middle/i.test(b.name));if(mid){let end=w.anchor||w.tow?.g.position.clone().add(V(0,1.4,0))||w.shotEnd;if(end)setBoneDirection9(c[2],mid,end);}}
+   if(pointing){const mid=a.bones.find(b=>b.name.includes(i===0?'left':'right')&&b.name.endsWith('handmiddle'))?.o||c[2].children.find(b=>b.isBone&&/middle/i.test(b.name));if(mid){let end=w.anchor||w.tow?.g.position.clone().add(V(0,1.4,0))||w.shotEnd;if(end){const wrist=c[2].getWorldPosition(V()),elbow=c[1].getWorldPosition(V());setBoneDirection9(c[2],mid,wrist.clone().add(wrist.clone().sub(elbow).normalize()));}}}
    for(const b of a.bones){if(!b.name.includes(i===0?'left':'right')||!b.name.includes('hand')||!/(index|middle|ring|pinky|thumb)/.test(b.name)||b.name.includes('end'))continue;const curl=pointing?(/middle|ring/.test(b.name)?.68:.07):mode==='chute'||wall?.42:mode==='dash'||mode==='dive'?.45:mode==='glide'?.06:.16;b.o.quaternion.copy(b.base).multiply(new T.Quaternion().setFromAxisAngle(V(1,0,0),curl*(i===0?1:-1)));}
  }
  // Smooth all joints across ability transitions, including after releasing the web.
@@ -468,3 +468,160 @@ const modeText75=updateMode8;updateMode8=function(){modeText75();document.getEle
 loadEmbedded9();
 
 requestAnimationFrame(frame);
+
+
+// =================================================
+// WEB//RUNNER V7.5.3
+// Graphics settings and traversal camera
+// =================================================
+
+const defaults753 = {
+    motion: false,
+    dof: false,
+    bloom: true,
+    ao: true,
+    speed: false,
+    fov: false
+};
+
+let graphics753 = {...defaults753};
+
+try {
+    Object.assign(
+        graphics753,
+        JSON.parse(
+            localStorage.getItem('graphics753') || '{}'
+        )
+    );
+} catch(e) {}
+
+const graphicsPanel753 =
+    document.createElement('details');
+
+graphicsPanel753.style.cssText =
+    'margin-top:12px;padding:12px;' +
+    'border:1px solid #57768b;border-radius:10px;';
+
+graphicsPanel753.innerHTML = `
+    <summary style="cursor:pointer;color:#7ee9ff">
+        Graphics settings
+    </summary>
+    <div id="graphicsOptions753"></div>
+`;
+
+document.querySelector('article')
+    .appendChild(graphicsPanel753);
+
+const graphicsNames753 = {
+    motion: 'Motion blur',
+    dof: 'Depth of field',
+    bloom: 'Bloom',
+    ao: 'Ambient occlusion',
+    speed: 'Speed effects',
+    fov: 'Dynamic FOV'
+};
+
+for (const key of Object.keys(graphicsNames753)) {
+    const label = document.createElement('label');
+
+    label.style.cssText =
+        'display:flex;justify-content:space-between;' +
+        'align-items:center;padding:9px 0;' +
+        'border-bottom:1px solid #ffffff15;';
+
+    const name = document.createElement('span');
+    name.textContent = graphicsNames753[key];
+
+    const toggle = document.createElement('input');
+    toggle.type = 'checkbox';
+    toggle.checked = graphics753[key];
+
+    toggle.onchange = () => {
+        graphics753[key] = toggle.checked;
+
+        try {
+            localStorage.setItem(
+                'graphics753',
+                JSON.stringify(graphics753)
+            );
+        } catch(e) {}
+    };
+
+    label.append(name, toggle);
+
+    graphicsPanel753
+        .querySelector('#graphicsOptions753')
+        .appendChild(label);
+}
+
+const poseBefore753 = modelPose9;
+
+modelPose9 = function() {
+    poseBefore753();
+
+    if (!asset9 || !first) return;
+
+    const mode = selectPose73();
+
+    if (!['glide','dive','dash'].includes(mode)) {
+        return;
+    }
+
+    hero.g.updateWorldMatrix(true,true);
+
+    const head = asset9.bones.find(
+        b => b.name.endsWith('head')
+    )?.o;
+
+    const eye = head
+        ? head.getWorldPosition(V())
+        : hero.g.localToWorld(V(0,1.78,0));
+
+    // Move the camera outside the rotated torso.
+    const bodyUp = V(0,1,0)
+        .applyQuaternion(hero.g.quaternion);
+
+    const look = camera.getWorldDirection(V());
+
+    eye.addScaledVector(bodyUp,.15);
+    eye.addScaledVector(look,.28);
+
+    camera.position.copy(eye);
+    camera.updateMatrixWorld(true);
+
+    // Preserve the original headless FP geometry.
+    for (const mesh of asset9.meshes) {
+        mesh.o.geometry = mesh.fp;
+    }
+};
+
+const renderBefore753 = extraRender;
+
+extraRender = function() {
+    renderBefore753();
+
+    postMat.uniforms.motion.value =
+        graphics753.motion
+            ? Math.max(0,vel.length()-25)*.0017
+            : 0;
+
+    postMat.uniforms.dof7.value =
+        graphics753.dof && !first ? .38 : 0;
+
+    postMat.uniforms.strength.value =
+        graphics753.bloom ? .45 : 0;
+
+    postMat.uniforms.ao.value =
+        graphics753.ao ? .7 : 0;
+
+    if (!graphics753.speed) {
+        speedFX.style.opacity = '0';
+    }
+
+    if (!graphics753.fov) {
+        camera.fov = 70;
+        camera.updateProjectionMatrix();
+    }
+};
+
+console.log('WEB//RUNNER V7.5.3 loaded');
