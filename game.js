@@ -628,89 +628,44 @@ console.log('WEB//RUNNER V7.5.3 loaded');
 
 
 // ================================================
-// V7.5.4 - Traversal camera correction
+// V7.5.6 - Escape to resume
 // ================================================
 
-const renderBefore754 = extraRender;
+let hasEntered756 = false;
+let pausedAt756 = -Infinity;
 
-extraRender = function() {
-    renderBefore754();
-
-    if (!first || !asset9) return;
-
-    const mode = selectPose73();
-
-    if (mode !== 'glide' && mode !== 'dive') {
-        return;
-    }
-
-    hero.g.updateWorldMatrix(true, true);
-
-    const bodyRotation = hero.g.getWorldQuaternion(
-        new T.Quaternion()
-    );
-
-    const bodyAxis = V(0,1,0)
-        .applyQuaternion(bodyRotation)
-        .normalize();
-
-    const chestDirection = V(0,0,-1)
-        .applyQuaternion(bodyRotation)
-        .normalize();
-
-    const headBone = asset9.bones.find(
-        b => /head$/i.test(b.name)
-    )?.o;
-
-    const headPosition = headBone
-        ? headBone.getWorldPosition(V())
-        : hero.g.localToWorld(V(0,1.78,0));
-
-    // Place the camera beyond the head,
-    // never inside the chest or shoulders.
-    const eye = headPosition.clone()
-        .addScaledVector(bodyAxis, 0.32)
-        .addScaledVector(chestDirection, 0.12);
-
-    let direction;
-
-    if (mode === 'dive') {
-        // Headfirst view toward the ground.
-        direction = V(0,-1,0);
+document.addEventListener('pointerlockchange', () => {
+    if (document.pointerLockElement === renderer.domElement) {
+        hasEntered756 = true;
     } else {
-        // Horizontal view in the glide direction.
-        direction = V(
-            -Math.sin(yaw),
-            -0.10,
-            -Math.cos(yaw)
-        ).normalize();
+        pausedAt756 = performance.now();
     }
+});
 
-    camera.position.copy(eye);
+document.addEventListener('keydown', e => {
+    if (e.code !== 'Escape' || e.repeat) return;
 
-    // Stable camera orientation during vertical dives.
-    const right = V(
-        Math.cos(yaw),
-        0,
-        -Math.sin(yaw)
-    ).normalize();
+    if (!hasEntered756 || active) return;
 
-    camera.up.crossVectors(
-        right,
-        direction
-    ).normalize();
+    if (performance.now() - pausedAt756 < 300) return;
 
-    camera.lookAt(
-        eye.clone().add(direction)
-    );
+    if (waiting) return;
 
-    camera.up.set(0,1,0);
-    camera.updateMatrixWorld(true);
+    const start = document.getElementById('start');
 
-    // Keep first-person headless geometry.
-    for (const mesh of asset9.meshes) {
-        if (mesh.fp) mesh.o.geometry = mesh.fp;
+    if (!start || start.disabled) return;
+
+    e.preventDefault();
+
+    try {
+        const result = renderer.domElement.requestPointerLock();
+
+        if (result && result.catch) {
+            result.catch(console.warn);
+        }
+    } catch (error) {
+        console.warn(error);
     }
-};
+});
 
-console.log('WEB//RUNNER V7.5.4 loaded');
+console.log('WEB//RUNNER V7.5.6 loaded');
