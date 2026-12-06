@@ -276,17 +276,17 @@ ikAsset9(...chain,target,pole);}
 if(leg.every(Boolean)){let lift=ground?Math.max(0,run*side)*speed*.18:.12,foot=fly?V(side*.14,.43,.55):air?V(side*.16,.25+(i===0?.16:0),.32+i*.15):V(side*.14,.11+lift,-run*side*speed*.28);ikAsset9(...leg,hero.g.localToWorld(foot),V(0,.12,-1).transformDirection(hero.g.matrixWorld));}
 for(let b of a.bones){if(!b.name.includes(i===0?'left':'right')||!b.name.includes('hand'))continue;let middle=b.name.includes('middle')||b.name.includes('ring');if(middle&&fired)b.o.quaternion.copy(b.base).multiply(new T.Quaternion().setFromAxisAngle(V(1,0,0),i===0?.5:-.5));}}
 hero.g.updateWorldMatrix(true,true);
-for(const m of a.meshes){let desired=first?m.fp:m.full;if(m.o.geometry!==desired)m.o.geometry=desired;}
+for(const m of a.meshes){let desired=m.full;if(m.o.geometry!==desired)m.o.geometry=desired;}
 rig6.visible=false;body5.visible=false;hands.visible=false;fpBody.visible=false;hero.head.visible=false;for(const o of hero.limbs)o.visible=false;emblem.visible=false;imported7.visible=true;
 }
 function drawImportedWebs9(){if(!asset9||first)return;for(let i=0;i<2;i++){let w=webs[i],hand=asset9.arms[i][2];if(!hand||!w.rope.visible)continue;let a=hand.getWorldPosition(V()),end=w.anchor||w.tow?.g.position.clone().add(V(0,1.4,0))||w.shotEnd;if(!end)continue;let progress=Math.min(1,w.shotTime*9);if(w.shotTime<.05)w.shotOrigin=a.clone();let b=(w.shotOrigin||a).clone().lerp(end,progress);let attr=w.rope.geometry.attributes.position;attr.setXYZ(0,a.x,a.y,a.z);attr.setXYZ(1,b.x,b.y,b.z);attr.needsUpdate=true;let axis=b.clone().sub(a).normalize(),u=axis.clone().cross(V(0,1,0));if(u.lengthSq()<.001)u.set(1,0,0);u.normalize();let v=axis.clone().cross(u);for(let j=0;j<w.strands.length;j++){let line=w.strands[j],attr=line.geometry.attributes.position;for(let k=0;k<attr.count;k++){let t=k/(attr.count-1),angle=t*Math.min(120,a.distanceTo(b)*2)+j*2.094,rad=.055*Math.sin(Math.PI*t),p=a.clone().lerp(b,t).addScaledVector(u,Math.cos(angle)*rad).addScaledVector(v,Math.sin(angle)*rad);attr.setXYZ(k,p.x,p.y,p.z);}attr.needsUpdate=true;}}}
-async function installAsset9(gltf,label,embedded=false){let g=gltf.scene;g.updateMatrixWorld(true);let bounds=new T.Box3(), vv=V();g.traverse(o=>{if(!o.isMesh)return;if(o.isSkinnedMesh)o.skeleton.update();for(let i=0;i<o.geometry.attributes.position.count;i++){o.getVertexPosition(i,vv);vv.applyMatrix4(o.matrixWorld);if(Number.isFinite(vv.x+vv.y+vv.z))bounds.expandByPoint(vv);}});let size=bounds.getSize(V());if(embedded){ // verified against the actual weighted GLB vertices, not its unskinned accessor bounds
+async function installAsset9(gltf,label,embedded=false){let g=gltf.scene;const originalPosition763=g.position.clone();g.updateMatrixWorld(true);let bounds=new T.Box3(), vv=V();g.traverse(o=>{if(!o.isMesh)return;if(o.isSkinnedMesh)o.skeleton.update();for(let i=0;i<o.geometry.attributes.position.count;i++){o.getVertexPosition(i,vv);vv.applyMatrix4(o.matrixWorld);if(Number.isFinite(vv.x+vv.y+vv.z))bounds.expandByPoint(vv);}});let size=bounds.getSize(V());if(embedded){ // verified against the actual weighted GLB vertices, not its unskinned accessor bounds
 bounds.min.set(-1.156449,-1.760386,-2.010712);bounds.max.set(1.156482,1.405300,-1.304305);size=bounds.getSize(V());}
 if(!Number.isFinite(size.y)||size.y<.00001)throw Error('Model has invalid bounds');let bones=[],meshes=[];g.traverse(o=>{if(o.isBone)bones.push({o,name:o.name.toLowerCase().replace(/[^a-z]/g,''),base:o.quaternion.clone()});});let find=n=>bones.find(b=>b.name.endsWith(n))?.o;let arms=['left','right'].map(s=>[find(s+'arm'),find(s+'forearm'),find(s+'hand')]);let legs=['left','right'].map(s=>[find(s+'upleg'),find(s+'leg'),find(s+'foot')]);
 if(!embedded && pending76){const mapping=map76(bones,pending76);arms=mapping.arms;legs=mapping.legs; if(pending76==='miles'){g.traverse(o=>{if(o.isMesh){o.material.vertexColors=false;o.material.color.set(0xffffff);o.material.roughness=.75;o.material.metalness=0;o.material.needsUpdate=true;}});}}
 // Mask the head in first person by removing only head triangles, not the arms, torso, or legs.
 let threshold=bounds.min.y+size.y*.865;g.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;let full=o.geometry,fp=full.clone(),p=full.attributes.position,idx=full.index,kept=[],vertex=V(),head=new Uint8Array(p.count);for(let k=0;k<p.count;k++){o.getVertexPosition(k,vertex);vertex.applyMatrix4(o.matrixWorld);head[k]=vertex.y>threshold?1:0;}let groups=full.groups.length?full.groups:[{start:0,count:idx?idx.count:p.count,materialIndex:0}];fp.clearGroups();for(const group of groups){let start=kept.length;for(let k=group.start;k<group.start+group.count;k+=3){let x=idx?idx.getX(k):k,y=idx?idx.getX(k+1):k+1,z=idx?idx.getX(k+2):k+2;if(!head[x]&&!head[y]&&!head[z])kept.push(x,y,z);}if(kept.length>start)fp.addGroup(start,kept.length-start,group.materialIndex);}fp.setIndex(kept);meshes.push({o,full,fp});if(o.material){for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m.map)m.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());m.envMapIntensity=.65;}}});
-if(!meshes.length)throw Error('No model meshes found');resetModel7();let wrap=new T.Group();wrap.add(g);g.position.sub(bounds.getCenter(V()));g.position.y+=size.y/2;wrap.scale.setScalar((pending76==='venom'?2.35:1.96)/size.y);wrap.rotation.y=Math.PI;hero.g.add(wrap);imported7=wrap;importBones7=bones;asset9={bones,meshes,arms,legs};rig6.visible=false;modelMessage9.textContent=label+' loaded · '+bones.length+' bones';el7('modelstatus7').textContent=modelMessage9.textContent;notice6('Textured hero loaded');}
+if(!meshes.length)throw Error('No model meshes found');resetModel7();let wrap=new T.Group();wrap.add(g);g.position.sub(bounds.getCenter(V()));g.position.y+=size.y/2;wrap.scale.setScalar((pending76==='venom'?2.35:1.96)/size.y);wrap.rotation.y=Math.PI;hero.g.add(wrap);imported7=wrap;importBones7=bones;asset9={bones,meshes,arms,legs,originalPosition763};rig6.visible=false;modelMessage9.textContent=label+' loaded · '+bones.length+' bones';el7('modelstatus7').textContent=modelMessage9.textContent;notice6('Textured hero loaded');}
 async function loadEmbedded9(){if(loading9)return;loading9=true;modelMessage9.textContent='Loading included Spider-Man…';let start=document.querySelector('#start');start.disabled=true;try{let {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');const modelURL=new URL('./spiderman.glb',import.meta.url);let gltf=await new GLTFLoader().loadAsync(modelURL.href);await installAsset9(gltf,'Included Spider-Man',true);}catch(e){console.error(e);modelMessage9.textContent='Model failed to load: '+e.message+' · fallback available';el7('modelstatus7').textContent=modelMessage9.textContent;}finally{loading9=false;start.disabled=false;}}
 el7('model7').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');let data=await f.arrayBuffer(),gltf=await new GLTFLoader().parseAsync(data,'');await installAsset9(gltf,f.name);}catch(err){el7('modelstatus7').textContent='Import failed: '+err.message;}};
 const priorRender9=extraRender;extraRender=function(){priorRender9();if(asset9){modelPose9();drawImportedWebs9();}};
@@ -390,7 +390,7 @@ modelPose9=function(){
        const gait=groundGait74(st.walkPhase+i*.5,gaitBlend,runBlend),arm=gait.arm;
        const armStride=T.MathUtils.lerp(.19,.30,runBlend);
        hand.set(s*T.MathUtils.lerp(.255,.29,gaitBlend),1.05+gaitBlend*(.055+.17*runBlend)+Math.max(0,-arm)*.075, .015+arm*armStride-.11*runBlend*gaitBlend);
-       pole.set(s*.20,-.35,.78);
+       pole.set(s*.12,-.25,.95);
        const lateral=first?T.MathUtils.clamp(localMove74.x*gait.travel,-.115,.115):0;
        const longitudinal=first?-localMove74.z:1;
        foot.set(s*(.137+.022*Math.abs(localMove74.x)*gaitBlend)+lateral,.107+gait.lift,.138-gait.travel*longitudinal);
@@ -407,9 +407,10 @@ modelPose9=function(){
     case'trick':hand.set(s*.27,1.32,-.30);foot.set(s*.20,.53,-.26);break;
     case'land':hand.set(s*.34,.94,-.29);foot.set(s*.22,.30,-.11+(i===0?-.18:.2));break;
    }
+   if(a.rest763){const shoulderRest=a.rest763[i][0],hipRest=a.rest763[i+2][0];hand.x+=shoulderRest.x-s*.23;hand.y+=shoulderRest.y-1.4;hand.z+=shoulderRest.z;foot.x+=hipRest.x-s*.14;}
    let target=hero.g.localToWorld(hand);const shoulder=c[0].getWorldPosition(V());let len=shoulder.distanceTo(c[1].getWorldPosition(V()))+c[1].getWorldPosition(V()).distanceTo(c[2].getWorldPosition(V()));
    if(fired){let anchor=w.anchor||w.tow?.g.position.clone().add(V(0,1.4,0))||w.shotEnd;let d=anchor?anchor.clone().sub(shoulder).normalize():camera.getWorldDirection(V());target=shoulder.clone().addScaledVector(d,len*.95);pointing=true;}
-   if(first&&!fired&&!fly){let fp=null;if(mode==='chute')fp=V(s*.30,.14,-.25);else if(wall||mode==='ceiling')fp=V(s*.26,-.18+stride*.24,-.50);else if(locomotion&&gaitBlend>.02){const swing=groundGait74(st.walkPhase+i*.5,gaitBlend,runBlend).arm;fp=V(s*.26,-.56-swing*.055,-.27+swing*.13);}else if(mode==='jump'||mode==='fall')fp=V(s*.34,-.46,-.39);if(fp)target=fp.applyQuaternion(camera.quaternion).add(camera.position);}
+   if(false){let fp=null;if(mode==='chute')fp=V(s*.30,.14,-.25);else if(wall||mode==='ceiling')fp=V(s*.26,-.18+stride*.24,-.50);else if(locomotion&&gaitBlend>.02){const swing=groundGait74(st.walkPhase+i*.5,gaitBlend,runBlend).arm;fp=V(s*.26,-.56-swing*.055,-.27+swing*.13);}else if(mode==='jump'||mode==='fall')fp=V(s*.34,-.46,-.39);if(fp)target=fp.applyQuaternion(camera.quaternion).add(camera.position);}
    ikAsset9(...c,target,pole.transformDirection(hero.g.matrixWorld));
     // Ground foot positions use an upright frame, not the tilted visual torso.
     // The old IK inherited torso pitch and made the feet rock through the floor.
@@ -427,7 +428,7 @@ modelPose9=function(){
  // Smooth all joints across ability transitions, including after releasing the web.
  for(const b of a.bones){let q=st.prev.get(b.o);if(!q){q=b.o.quaternion.clone();st.prev.set(b.o,q);}else q.slerp(b.o.quaternion,smooth73(locomotion?32:mode==='climb'?21:17,dt));b.o.quaternion.copy(q);}
  hero.g.updateWorldMatrix(true,true);
- for(const m of a.meshes){let desired=first?m.fp:m.full;if(m.o.geometry!==desired)m.o.geometry=desired;}
+ for(const m of a.meshes){let desired=m.full;if(m.o.geometry!==desired)m.o.geometry=desired;}
  rig6.visible=body5.visible=hands.visible=fpBody.visible=hero.head.visible=emblem.visible=false;for(const o of hero.limbs)o.visible=false;imported7.visible=true;
  renderFX73(mode,dt);st.lastMode=mode;
 };
@@ -682,7 +683,7 @@ const status76=chooser76.querySelector('#characterStatus76'), buttons76=[];
 for(const c of roster76){const b=document.createElement('button');b.type='button';b.textContent=c.name;b.style.cssText='font-size:12px;padding:8px;white-space:normal';b.onclick=()=>switch76(c);chooser76.querySelector('#roster76').append(b);buttons76.push(b);if(c.source){const line=document.createElement('p');const a=document.createElement('a');a.href=c.source;a.target='_blank';a.rel='noopener';a.textContent=c.name+' — '+c.author;line.append(a,document.createTextNode(' · CC BY 4.0 · scaled and animated for WEB//RUNNER'));chooser76.querySelector('#credits76').append(line);}}
 function refresh76(){buttons76.forEach((b,i)=>{b.disabled=busy76;b.style.borderColor=roster76[i]===selected76?'#7ee7ff':'';});}
 async function switch76(c){if(busy76)return;busy76=true;pending76=c.id;refresh76();status76.textContent='Loading '+c.name+'…';const start=document.querySelector('#start');start.disabled=true;
-try{const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');const gltf=await new GLTFLoader().loadAsync(new URL('./'+c.id+'.glb',import.meta.url).href);await installAsset9(gltf,c.name,c.id==='spiderman'); buildFP762();asset9.character76=c.id;selected76=c;specialUntil76=0;cooldown76=0;try{localStorage.setItem('webRunnerCharacter76',c.id)}catch{};status76.textContent=c.name+' · '+c.ability+' · '+[...asset9.arms,...asset9.legs].flat().filter(Boolean).length+'/12 mapped limb joints';for(const w of webs){for(const o of [w.rope,...w.strands])if(o.material?.color)o.material.color.setHex(c.color);}notice6(c.name+' selected');}catch(e){console.error(e);status76.textContent='Could not load '+c.name+': '+e.message;}finally{pending76=null;busy76=false;start.disabled=false;refresh76();}}
+try{const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');const gltf=await new GLTFLoader().loadAsync(new URL('./'+c.id+'.glb',import.meta.url).href);await installAsset9(gltf,c.name,c.id==='spiderman'); asset9.character76=c.id; calibrate763(); buildFP762();selected76=c;specialUntil76=0;cooldown76=0;try{localStorage.setItem('webRunnerCharacter76',c.id)}catch{};status76.textContent=c.name+' · '+c.ability+' · '+[...asset9.arms,...asset9.legs].flat().filter(Boolean).length+'/12 mapped limb joints';for(const w of webs){for(const o of [w.rope,...w.strands])if(o.material?.color)o.material.color.setHex(c.color);}notice6(c.name+' selected');}catch(e){console.error(e);status76.textContent='Could not load '+c.name+': '+e.message;}finally{pending76=null;busy76=false;start.disabled=false;refresh76();}}
 restore9.onclick=()=>switch76(roster76[0]);
 const abilityHUD76=document.createElement('div');abilityHUD76.style.cssText='position:fixed;bottom:18px;right:18px;pointer-events:none;background:#101d2bcc;color:white;padding:8px 12px;border-radius:8px;font:12px system-ui;z-index:8';document.body.append(abilityHUD76);
 window.addEventListener('keydown',e=>{if(e.code!=='KeyZ'||e.repeat||!active||!asset9||time<cooldown76)return;cooldown76=time+8;const forward=camera.getWorldDirection(V());forward.y=0;forward.normalize();switch(selected76.id){case 'miles':specialUntil76=time+4;break;case 'venom':vel.y=Math.max(vel.y,19);break;case 'gwen':vel.y=Math.max(vel.y,12);vel.addScaledVector(forward,8);break;case 'ironspider':vel.y=Math.max(vel.y,15);vel.addScaledVector(forward,5);break;case 'spiderman2099':vel.addScaledVector(forward,16);vel.y=Math.max(vel.y,4);break;case 'symbiote':vel.addScaledVector(forward,19);break;default:vel.addScaledVector(forward,10);break;}notice6(selected76.ability);});
@@ -711,4 +712,30 @@ function buildFP762(){
  }
 }
 const render762=extraRender;extraRender=function(){render762();hands.visible=false;fp762.visible=!!asset9&&first;for(const arm of fp762.children){const i=arm.userData.side,sign=i?1:-1,w=webs[i],fired=!!(w.anchor||w.tow||w.shotTime<.23),swing=Math.sin(time*8+i*Math.PI)*Math.min(1,Math.hypot(vel.x,vel.z)/8);arm.position.set(sign*.29,-.42+(fired?.13:0),-.16);arm.rotation.set(fired?.32:.42+swing*.12,sign*(fired?-.12:.18),sign*.12);}};
-console.log('WEB//RUNNER 7.6.2');
+
+
+// 7.6.3: normalize the anatomical rig, not accessory/mesh bounds.
+function calibrate763(){
+ const a=asset9;if(!a||a.character76==='spiderman')return;
+ if(![...a.arms,...a.legs].every(c=>c.every(Boolean)))throw Error('Incomplete anatomical rig: '+a.character76);
+ const wrap=imported7,g=wrap.children[0];
+ hero.g.position.copy(pos);hero.g.quaternion.identity();hero.g.scale.setScalar(1);
+ wrap.position.set(0,0,0);wrap.quaternion.identity();wrap.scale.setScalar(1);
+ // Undo the previous mesh-centering offset without changing the imported root transform.
+ g.position.copy(a.originalPosition763);hero.g.updateWorldMatrix(true,true);
+ const local=b=>hero.g.worldToLocal(b.getWorldPosition(V()));
+ const L=local(a.arms[0][0]),R=local(a.arms[1][0]);
+ const lateral=R.clone().sub(L);lateral.y=0;lateral.normalize();
+ const angle=Math.atan2(lateral.z,lateral.x);
+ wrap.rotation.y=angle;hero.g.updateWorldMatrix(true,true);
+ const hips=a.legs.map(c=>local(c[0])),ankles=a.legs.map(c=>local(c[2]));
+ const legLength=a.legs.reduce((sum,c)=>sum+local(c[0]).distanceTo(local(c[1]))+local(c[1]).distanceTo(local(c[2])),0)/2;
+ const targetLeg=a.character76==='venom'?1.02:.86;
+ wrap.scale.setScalar(targetLeg/legLength);hero.g.updateWorldMatrix(true,true);
+ const feet=local(a.legs[0][2]).add(local(a.legs[1][2])).multiplyScalar(.5);
+ wrap.position.set(-feet.x,.105-feet.y,-feet.z);hero.g.updateWorldMatrix(true,true);
+ a.rest763=[...a.arms,...a.legs].map(c=>c.map(b=>local(b)));
+ console.info('Anatomical calibration',a.character76,wrap.scale.x,a.rest763.map(c=>c.map(p=>p.toArray())));
+}
+// Preserve the source root translation before any bounding-box normalization.
+console.log('WEB//RUNNER 7.6.3 anatomical rig calibration');
