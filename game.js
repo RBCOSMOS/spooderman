@@ -625,3 +625,92 @@ extraRender = function() {
 };
 
 console.log('WEB//RUNNER V7.5.3 loaded');
+
+
+// ================================================
+// V7.5.4 - Traversal camera correction
+// ================================================
+
+const renderBefore754 = extraRender;
+
+extraRender = function() {
+    renderBefore754();
+
+    if (!first || !asset9) return;
+
+    const mode = selectPose73();
+
+    if (mode !== 'glide' && mode !== 'dive') {
+        return;
+    }
+
+    hero.g.updateWorldMatrix(true, true);
+
+    const bodyRotation = hero.g.getWorldQuaternion(
+        new T.Quaternion()
+    );
+
+    const bodyAxis = V(0,1,0)
+        .applyQuaternion(bodyRotation)
+        .normalize();
+
+    const chestDirection = V(0,0,-1)
+        .applyQuaternion(bodyRotation)
+        .normalize();
+
+    const headBone = asset9.bones.find(
+        b => /head$/i.test(b.name)
+    )?.o;
+
+    const headPosition = headBone
+        ? headBone.getWorldPosition(V())
+        : hero.g.localToWorld(V(0,1.78,0));
+
+    // Place the camera beyond the head,
+    // never inside the chest or shoulders.
+    const eye = headPosition.clone()
+        .addScaledVector(bodyAxis, 0.32)
+        .addScaledVector(chestDirection, 0.12);
+
+    let direction;
+
+    if (mode === 'dive') {
+        // Headfirst view toward the ground.
+        direction = V(0,-1,0);
+    } else {
+        // Horizontal view in the glide direction.
+        direction = V(
+            -Math.sin(yaw),
+            -0.10,
+            -Math.cos(yaw)
+        ).normalize();
+    }
+
+    camera.position.copy(eye);
+
+    // Stable camera orientation during vertical dives.
+    const right = V(
+        Math.cos(yaw),
+        0,
+        -Math.sin(yaw)
+    ).normalize();
+
+    camera.up.crossVectors(
+        right,
+        direction
+    ).normalize();
+
+    camera.lookAt(
+        eye.clone().add(direction)
+    );
+
+    camera.up.set(0,1,0);
+    camera.updateMatrixWorld(true);
+
+    // Keep first-person headless geometry.
+    for (const mesh of asset9.meshes) {
+        if (mesh.fp) mesh.o.geometry = mesh.fp;
+    }
+};
+
+console.log('WEB//RUNNER V7.5.4 loaded');
