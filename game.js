@@ -841,13 +841,18 @@ function traverse80(dt,move,f){
  const boost=keys.ShiftLeft?1.35:1;
  vel.addScaledVector(move,dt*(swinging?28:ground?65:14)*boost*profile85().accel);
  if(gliding){
-  const horizontal=Math.hypot(vel.x,vel.z),pitchInput=T.MathUtils.clamp(pitch,-.8,.8);
-  state80.glidePitch=pitchInput;
-  const targetSpeed=T.MathUtils.clamp((25-pitchInput*18)*profile85().glide,12,46);
-  vel.x=T.MathUtils.lerp(vel.x,f.x*targetSpeed,1-Math.exp(-dt*1.35));
-  vel.z=T.MathUtils.lerp(vel.z,f.z*targetSpeed,1-Math.exp(-dt*1.35));
-  const sink=T.MathUtils.clamp(-3+pitchInput*horizontal*.42,-19,5);
-  vel.y=T.MathUtils.lerp(vel.y,sink,1-Math.exp(-dt*2.2));
+  // Elytra-inspired energy exchange: dives build speed, climbs spend it.
+  const angle=T.MathUtils.clamp(pitch,-1.48,1.48), look=Math.cos(angle), lift=look*look;
+  const horizontal=Math.hypot(vel.x,vel.z), speedScale=profile85().glide;
+  state80.glidePitch=angle;
+  vel.y+=(-15+11.5*lift)*dt;
+  if(vel.y<0&&look>0.01){const exchange=-vel.y*.9*lift*dt;vel.y+=exchange;vel.addScaledVector(f,exchange);}
+  if(angle>0&&horizontal>0.1){const climb=horizontal*Math.sin(angle)*1.35*dt;vel.y+=climb;vel.x-=vel.x/horizontal*climb;vel.z-=vel.z/horizontal*climb;}
+  if(angle<0){const dive=-Math.sin(angle)*8*dt;vel.y-=dive;vel.addScaledVector(f,dive*.75);}
+  const h=Math.hypot(vel.x,vel.z), steer=1-Math.exp(-dt*2.1);
+  vel.x=T.MathUtils.lerp(vel.x,f.x*h,steer);vel.z=T.MathUtils.lerp(vel.z,f.z*h,steer);
+  const cap=58*speedScale;if(h>cap){vel.x*=cap/h;vel.z*=cap/h;}
+  vel.y*=Math.exp(-dt*.12);
  }else vel.y-=(swinging?10:15)*dt;
  if(keys.KeyB&&!ground){vel.y=Math.max(vel.y,-3);vel.addScaledVector(f,dt*4)}
  if((keys.ControlLeft||keys.ControlRight)&&!ground&&!gliding)vel.y-=35*dt;
@@ -1009,3 +1014,7 @@ let previewRenderer85=null,previewScene85=null,previewCamera85=null,previewModel
 async function loadPreview85(id){previewBusy85=true;try{if(!previewRenderer85){previewRenderer85=new T.WebGLRenderer({canvas:preview85,alpha:true,antialias:true});previewRenderer85.setPixelRatio(1);previewRenderer85.setSize(220,190,false);previewScene85=new T.Scene();previewCamera85=new T.PerspectiveCamera(34,220/190,.01,30);previewCamera85.position.set(0,1.05,4.4);previewCamera85.lookAt(0,1,0);previewScene85.add(new T.HemisphereLight(0xddeeff,0x445566,2.5));const l=new T.DirectionalLight(0xffffff,3);l.position.set(3,4,4);previewScene85.add(l);}const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');const gltf=await new GLTFLoader().loadAsync(new URL('./'+id+'.glb',import.meta.url).href);const g=gltf.scene;g.updateMatrixWorld(true);const box=new T.Box3().setFromObject(g,true);const size=box.getSize(V());if(!Number.isFinite(size.y)||size.y<.00001)throw Error('Invalid preview bounds');const wrap=new T.Group();wrap.add(g);g.position.sub(box.getCenter(V()));g.position.y+=size.y/2;wrap.scale.setScalar(1.9/size.y);if(previewModel85){previewScene85.remove(previewModel85);previewModel85.traverse(o=>{if(o.isMesh){o.geometry.dispose();for(const m of [].concat(o.material)){for(const v of Object.values(m))if(v?.isTexture)v.dispose();m.dispose();}}});}previewModel85=wrap;previewScene85.add(wrap);previewId85=id;}catch(e){console.warn('Showroom unavailable',e);previewFailed85=true;}finally{previewBusy85=false;}}
 const before85=extraRender;extraRender=function(){before85();const age=time-pulseAt85;pulseMesh85.visible=active&&age>=0&&age<.65;if(pulseMesh85.visible){pulseMesh85.scale.setScalar(1+age*12);pulseMesh85.material.opacity=1-age/.65;}if(!active){const p=profile85();details85.textContent=selected76.name+' · '+p.desc+' · Ability cooldown '+p.cool+'s';buttons76.forEach((b,i)=>{b.style.background=roster76[i]===selected76?'#6ce5f8':'#263a50';b.style.color=roster76[i]===selected76?'#102031':'#e5f4ff';});if(!previewBusy85&&!previewFailed85&&previewId85!==selected76.id)loadPreview85(selected76.id);if(previewModel85&&previewRenderer85){previewModel85.rotation.y=performance.now()*.00055;previewRenderer85.render(previewScene85,previewCamera85);}}};
 console.info('WEB//RUNNER v8.5 character overhaul');
+
+// Browser-controlled confirmation; never traps the player on the page.
+window.addEventListener('beforeunload', e=>{if(active){e.preventDefault();e.returnValue='';}});
+window.addEventListener('keydown',e=>{if(active&&(e.ctrlKey||e.metaKey)&&e.code==='KeyW'){e.preventDefault();}},true);
