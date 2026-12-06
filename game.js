@@ -283,6 +283,7 @@ function drawImportedWebs9(){if(!asset9)return;for(let i=0;i<2;i++){let w=webs[i
 async function installAsset9(gltf,label,embedded=false){let g=gltf.scene;g.updateMatrixWorld(true);let bounds=new T.Box3().setFromObject(g,true),size=bounds.getSize(V());if(embedded){ // verified against the actual weighted GLB vertices, not its unskinned accessor bounds
 bounds.min.set(-1.156449,-1.760386,-2.010712);bounds.max.set(1.156482,1.405300,-1.304305);size=bounds.getSize(V());}
 if(!Number.isFinite(size.y)||size.y<.00001)throw Error('Model has invalid bounds');let bones=[],meshes=[];g.traverse(o=>{if(o.isBone)bones.push({o,name:o.name.toLowerCase().replace(/[^a-z]/g,''),base:o.quaternion.clone()});});let find=n=>bones.find(b=>b.name.endsWith(n))?.o;let arms=['left','right'].map(s=>[find(s+'arm'),find(s+'forearm'),find(s+'hand')]);let legs=['left','right'].map(s=>[find(s+'upleg'),find(s+'leg'),find(s+'foot')]);
+if(!embedded && pending76){const mapping=map76(bones,pending76);arms=mapping.arms;legs=mapping.legs;}
 // Mask the head in first person by removing only head triangles, not the arms, torso, or legs.
 let threshold=bounds.min.y+size.y*.865;g.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;let full=o.geometry,fp=full.clone(),p=full.attributes.position,idx=full.index,kept=[],vertex=V(),head=new Uint8Array(p.count);for(let k=0;k<p.count;k++){o.getVertexPosition(k,vertex);vertex.applyMatrix4(o.matrixWorld);head[k]=vertex.y>threshold?1:0;}let groups=full.groups.length?full.groups:[{start:0,count:idx?idx.count:p.count,materialIndex:0}];fp.clearGroups();for(const group of groups){let start=kept.length;for(let k=group.start;k<group.start+group.count;k+=3){let x=idx?idx.getX(k):k,y=idx?idx.getX(k+1):k+1,z=idx?idx.getX(k+2):k+2;if(!head[x]&&!head[y]&&!head[z])kept.push(x,y,z);}if(kept.length>start)fp.addGroup(start,kept.length-start,group.materialIndex);}fp.setIndex(kept);meshes.push({o,full,fp});if(o.material){for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m.map)m.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());m.envMapIntensity=.65;}}});
 if(!meshes.length)throw Error('No model meshes found');resetModel7();let wrap=new T.Group();wrap.add(g);g.position.sub(bounds.getCenter(V()));g.position.y+=size.y/2;wrap.scale.setScalar(1.96/size.y);wrap.rotation.y=Math.PI;hero.g.add(wrap);imported7=wrap;importBones7=bones;asset9={bones,meshes,arms,legs};rig6.visible=false;modelMessage9.textContent=label+' loaded · '+bones.length+' bones';el7('modelstatus7').textContent=modelMessage9.textContent;notice6('Textured hero loaded');}
@@ -421,8 +422,7 @@ modelPose9=function(){
         setBoneDirection9(leg[2],toe,anklePos.add(toeDir));}
     }else ikAsset9(...leg,hero.g.localToWorld(foot),knee.transformDirection(hero.g.matrixWorld));
    // Aim the hand along the shot, and use natural relaxed/gripping finger curls.
-   if(pointing){const mid=a.bones.find(b=>b.name.includes(i===0?'left':'right')&&b.name.endsWith('handmiddle'))?.o||c[2].children.find(b=>b.isBone&&/middle/i.test(b.name));if(mid){let end=w.anchor||w.tow?.g.position.clone().add(V(0,1.4,0))||w.shotEnd;if(end){const wrist=c[2].getWorldPosition(V()),elbow=c[1].getWorldPosition(V());setBoneDirection9(c[2],mid,wrist.clone().add(wrist.clone().sub(elbow).normalize()));}}}
-   for(const b of a.bones){if(!b.name.includes(i===0?'left':'right')||!b.name.includes('hand')||!/(index|middle|ring|pinky|thumb)/.test(b.name)||b.name.includes('end'))continue;const curl=pointing?(/middle|ring/.test(b.name)?.68:.07):mode==='chute'||wall?.42:mode==='dash'||mode==='dive'?.45:mode==='glide'?.06:.16;b.o.quaternion.copy(b.base).multiply(new T.Quaternion().setFromAxisAngle(V(1,0,0),curl*(i===0?1:-1)));}
+   if(pointing&&(!asset9.character76||asset9.character76==='spiderman')){const mid=a.bones.find(b=>b.name.includes(i===0?'left':'right')&&b.name.endsWith('handmiddle'))?.o||c[2].children.find(b=>b.isBone&&/middle/i.test(b.name));if(mid){let end=w.anchor||w.tow?.g.position.clone().add(V(0,1.4,0))||w.shotEnd;if(end){const wrist=c[2].getWorldPosition(V()),elbow=c[1].getWorldPosition(V());setBoneDirection9(c[2],mid,wrist.clone().add(wrist.clone().sub(elbow).normalize()));}}}
  }
  // Smooth all joints across ability transitions, including after releasing the web.
  for(const b of a.bones){let q=st.prev.get(b.o);if(!q){q=b.o.quaternion.clone();st.prev.set(b.o,q);}else q.slerp(b.o.quaternion,smooth73(locomotion?32:mode==='climb'?21:17,dt));b.o.quaternion.copy(q);}
@@ -465,7 +465,7 @@ function updateCity75(){
 const mode75=setPlayground8;setPlayground8=function(on){if(!on&&(Math.abs(pos.x)>1919||Math.abs(pos.z)>1919)){releaseAll();pos.set(0,0,0);vel.set(0,0,0);}mode75(on);lastCity75='';updateCity75();};
 const modeText75=updateMode8;updateMode8=function(){modeText75();document.getElementById('modeinfo8').textContent=playground8?'PLAYGROUND · Infinite streamed city · F10 campaign':'CAMPAIGN · 3,840 × 3,840 city · 30 missions';};updateMode8();
 
-loadEmbedded9();
+// Startup deferred to character manager v7.6.
 
 requestAnimationFrame(frame);
 
@@ -554,47 +554,6 @@ for (const key of Object.keys(graphicsNames753)) {
         .appendChild(label);
 }
 
-const poseBefore753 = modelPose9;
-
-modelPose9 = function() {
-    poseBefore753();
-
-    if (!asset9 || !first) return;
-
-    const mode = selectPose73();
-
-    if (!['glide','dive','dash'].includes(mode)) {
-        return;
-    }
-
-    hero.g.updateWorldMatrix(true,true);
-
-    const head = asset9.bones.find(
-        b => b.name.endsWith('head')
-    )?.o;
-
-    const eye = head
-        ? head.getWorldPosition(V())
-        : hero.g.localToWorld(V(0,1.78,0));
-
-    // Move the camera outside the rotated torso.
-    const bodyUp = V(0,1,0)
-        .applyQuaternion(hero.g.quaternion);
-
-    const look = camera.getWorldDirection(V());
-
-    eye.addScaledVector(bodyUp,.15);
-    eye.addScaledVector(look,.28);
-
-    camera.position.copy(eye);
-    camera.updateMatrixWorld(true);
-
-    // Preserve the original headless FP geometry.
-    for (const mesh of asset9.meshes) {
-        mesh.o.geometry = mesh.fp;
-    }
-};
-
 const renderBefore753 = extraRender;
 
 extraRender = function() {
@@ -671,156 +630,62 @@ document.addEventListener('keydown', e => {
 console.log('WEB//RUNNER V7.5.6 loaded');
 
 
-// ================================================
-// V7.5.8 - Anatomical finger animation
-// ================================================
 
-const fingerCache758 = new WeakMap();
-
-function fingers758(asset, index, mode) {
-    const hand = asset.arms[index]?.[2];
-
-    if (!hand) return;
-
-    const side = index === 0 ? 'left' : 'right';
-    const web = webs[index];
-
-    const firing = !!(
-        web.anchor ||
-        web.tow ||
-        web.shotTime < .23
-    );
-
-    let grip = .12;
-
-    switch (mode) {
-        case 'idle': grip = .12; break;
-        case 'run': grip = .32; break;
-        case 'glide': grip = .035; break;
-        case 'dive': grip = .30; break;
-        case 'dash': grip = .45; break;
-        case 'chute': grip = .48; break;
-        case 'climb': grip = .28; break;
-        case 'ceiling': grip = .28; break;
-        case 'swing': grip = .30; break;
-    }
-
-    const bones = asset.bones.filter(b =>
-        b.name.includes(side) &&
-        /hand(index|middle|ring|pinky|thumb)/.test(b.name) &&
-        !b.name.includes('end')
-    );
-
-    // Restore the original finger geometry first.
-    for (const b of bones) {
-        b.o.quaternion.copy(b.base);
-    }
-
-    hero.g.updateWorldMatrix(true, true);
-
-    const middle = bones.find(
-        b => b.name.endsWith('handmiddle')
-    )?.o;
-
-    const indexFinger = bones.find(
-        b => b.name.endsWith('handindex')
-    )?.o;
-
-    const pinky = bones.find(
-        b => b.name.endsWith('handpinky')
-    )?.o;
-
-    if (!middle || !indexFinger || !pinky) return;
-
-    const wrist = hand.getWorldPosition(V());
-
-    const forward = middle.getWorldPosition(V())
-        .sub(wrist).normalize();
-
-    const across = pinky.getWorldPosition(V())
-        .sub(indexFinger.getWorldPosition(V()))
-        .normalize();
-
-    const palm = forward.clone()
-        .cross(across).normalize();
-
-    if (index === 1) palm.negate();
-
-    for (const b of bones) {
-        const bone = b.o;
-
-        const child = bone.children.find(
-            o => o.isBone
-        );
-
-        if (!child) continue;
-
-        const thumb = b.name.includes('thumb');
-
-        let amount = grip;
-
-        if (firing) {
-            amount = /middle|ring/.test(b.name)
-                ? .65
-                : .025;
-        }
-
-        // Keep thumb movement subtle.
-        if (thumb) amount *= .25;
-
-        // Calculate the actual finger direction.
-        const direction = child.getWorldPosition(V())
-            .sub(bone.getWorldPosition(V()))
-            .normalize();
-
-        const axis = direction.clone()
-            .cross(palm);
-
-        if (axis.lengthSq() < .00001) continue;
-
-        axis.normalize();
-
-        const inverse = bone.getWorldQuaternion(
-            new T.Quaternion()
-        ).invert();
-
-        axis.applyQuaternion(inverse);
-
-        const target = b.base.clone().multiply(
-            new T.Quaternion().setFromAxisAngle(
-                axis,
-                amount
-            )
-        );
-
-        // Smooth finger transitions.
-        let previous = fingerCache758.get(bone);
-
-        if (!previous) {
-            previous = target.clone();
-            fingerCache758.set(bone, previous);
-        }
-
-        previous.slerp(target, .35);
-
-        bone.quaternion.copy(previous);
-        bone.updateWorldMatrix(true, true);
-    }
-}
-
-const poseBefore758 = modelPose9;
-
-modelPose9 = function() {
-    poseBefore758();
-
+// V7.5.9: preserve authored finger poses and prevent camera/body intersections.
+const poseBefore759 = modelPose9;
+modelPose9 = function(){
+    poseBefore759();
     if (!asset9) return;
-
-    const mode = selectPose73();
-
-    fingers758(asset9, 0, mode);
-    fingers758(asset9, 1, mode);
-
-    hero.g.updateWorldMatrix(true, true);
+    for (const b of asset9.bones) {
+        if (/hand.*(index|middle|ring|pinky|thumb|little)/.test(b.name)) {
+            b.o.quaternion.copy(b.base);
+            anim73.prev.set(b.o,b.base.clone());
+        }
+    }
+    hero.g.updateWorldMatrix(true,true);
 };
+const renderBefore759 = extraRender;
+extraRender = function(){
+    renderBefore759();
+    if (!asset9) return;
+    // First person uses the separate camera-mounted hands, never a headless body.
+    // Third person keeps the full model unless a wall forces the camera too close.
+    const center = pos.clone().add(V(0,1,0));
+    const tooClose = camera.position.distanceToSquared(center) < 2.35*2.35;
+    imported7.visible = !first && !tooClose;
+    hands.visible = first;
+    for (const m of asset9.meshes) {
+        if (m.o.geometry !== m.full) m.o.geometry = m.full;
+    }
+    camera.updateMatrixWorld(true);
+};
+console.log('WEB//RUNNER V7.5.9 loaded');
 
-console.log('WEB//RUNNER V7.5.8 loaded');
+const roster76=[{"id": "spiderman", "name": "Classic Spider-Man", "color": 15267327, "ability": "Classic boost"}, {"id": "venom", "name": "Venom", "color": 2433845, "ability": "Power leap", "author": "herohunter pictures (https://sketchfab.com/herohunterpictures)", "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)", "source": "https://sketchfab.com/3d-models/marvels-spider-man-2-venom-rigged-1a794762e12f40c4a09ad121103b7929", "title": "Marvel's Spider-Man 2 - Venom - (Rigged)"}, {"id": "miles", "name": "Miles Morales", "color": 16764726, "ability": "Camouflage", "author": "KenzoDkohno2013 (https://sketchfab.com/KenzoDkohno2013)", "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)", "source": "https://sketchfab.com/3d-models/miles-morales-rig-rigged-bone-free-ee031644239745028ce6b19a3d9ee0f7", "title": "miles morales Rig rigged bone free"}, {"id": "spiderman2099", "name": "Spider-Man 2099", "color": 16724815, "ability": "Aerial surge", "author": "dwij8405 (https://sketchfab.com/dwij8405)", "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)", "source": "https://sketchfab.com/3d-models/miguel-ohara-spiderman-2099-rigged-textured-69f61cec7d60453e95ad2e54c5e08919", "title": "Miguel O'hara Spiderman 2099 Rigged Textured"}, {"id": "gwen", "name": "Spider-Gwen", "color": 16751835, "ability": "Acrobatic leap", "author": "GekWyd (https://sketchfab.com/deanplays)", "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)", "source": "https://sketchfab.com/3d-models/rigged-spider-gwen-e4eed2c10e7d4a3ab511b50a870f5fec", "title": "(RIGGED) Spider-Gwen"}, {"id": "symbiote", "name": "Symbiote Spider-Man", "color": 3355460, "ability": "Swing surge", "author": "CVRxEarth (https://sketchfab.com/CVRxEarth)", "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)", "source": "https://sketchfab.com/3d-models/spider-man-symbiote-spider-man-2-ps5-blend-04297927f69840aa9bded9ba39a45cea", "title": "Spider-Man Symbiote Spider-Man 2 PS5 Blend"}, {"id": "ironspider", "name": "Iron Spider", "color": 16760642, "ability": "Powered ascent", "author": "3D MODELS (https://sketchfab.com/CAPTAAINR)", "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)", "source": "https://sketchfab.com/3d-models/iron-spidermantexturedrigged-154e767fc6f64c9095a090fabf842692", "title": "Iron Spiderman(Textured)(Rigged)"}];
+
+let pending76=null, selected76=roster76[0], busy76=false, specialUntil76=0, cooldown76=0;
+function map76(bones,id){
+ const norm=x=>x.toLowerCase().replace(/[^a-z]/g,'');
+ const find=(name)=>bones.find(b=>b.name===norm(name))?.o;
+ const pair=(side,short)=>{
+ if(id==='venom')return [['Arm','ForeArm','Hand'],['UpLeg','Leg','Foot']].map(a=>a.map(n=>find('mixamorig'+side+n)));
+ if(id==='miles')return [['upperarm','lowerarm','hand'],['thigh','calf','foot']].map(a=>a.map(n=>find(n+short)));
+ if(id==='ironspider')return [['upperarm','forearm','hand'],['thigh','calf','foot']].map(a=>a.map(n=>find('bip'+short+n)));
+ if(id==='gwen'){const suffix=short==='l'?'':'mirrored';const raw=n=>bones.find(b=>new RegExp('^bone0*'+n+(suffix?'[^a-z]*mirrored':'')+'(?:_?\\d+)*$','i').test(b.o.name.replace(/[()]/g,'')))?.o;return [[13,14,15].map(raw),[9,10,11].map(raw)];}
+ return [['armstretch','forearmstretch','hand'],['thighstretch','legstretch','foot']].map(a=>a.map(n=>find(n+short)));
+ };let l=pair('left','l'),r=pair('right','r');return {arms:[l[0],r[0]],legs:[l[1],r[1]]};
+}
+const chooser76=document.createElement('section');chooser76.style.cssText='margin:12px 0;padding:12px;border:1px solid #45617b;border-radius:12px;background:#101d2b';
+chooser76.innerHTML='<strong>SPIDER-VERSE / CHARACTER SELECT</strong><div id="roster76" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 0"></div><div id="characterStatus76" aria-live="polite"></div><small>Press Z in game for character ability · 8 second cooldown</small><details><summary>Model credits</summary><div id="credits76"></div></details>';
+document.querySelector('#start').before(chooser76);
+const status76=chooser76.querySelector('#characterStatus76'), buttons76=[];
+for(const c of roster76){const b=document.createElement('button');b.type='button';b.textContent=c.name;b.style.cssText='font-size:12px;padding:8px;white-space:normal';b.onclick=()=>switch76(c);chooser76.querySelector('#roster76').append(b);buttons76.push(b);if(c.source){const line=document.createElement('p');const a=document.createElement('a');a.href=c.source;a.target='_blank';a.rel='noopener';a.textContent=c.name+' — '+c.author;line.append(a,document.createTextNode(' · CC BY 4.0 · scaled and animated for WEB//RUNNER'));chooser76.querySelector('#credits76').append(line);}}
+function refresh76(){buttons76.forEach((b,i)=>{b.disabled=busy76;b.style.borderColor=roster76[i]===selected76?'#7ee7ff':'';});}
+async function switch76(c){if(busy76)return;busy76=true;pending76=c.id;refresh76();status76.textContent='Loading '+c.name+'…';const start=document.querySelector('#start');start.disabled=true;
+try{const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');const gltf=await new GLTFLoader().loadAsync(new URL('./'+c.id+'.glb',import.meta.url).href);await installAsset9(gltf,c.name,c.id==='spiderman');asset9.character76=c.id;selected76=c;specialUntil76=0;cooldown76=0;try{localStorage.setItem('webRunnerCharacter76',c.id)}catch{};status76.textContent=c.name+' · '+c.ability+' · '+[...asset9.arms,...asset9.legs].flat().filter(Boolean).length+'/12 mapped limb joints';for(const w of webs){for(const o of [w.rope,...w.strands])if(o.material?.color)o.material.color.setHex(c.color);}notice6(c.name+' selected');}catch(e){console.error(e);status76.textContent='Could not load '+c.name+': '+e.message;}finally{pending76=null;busy76=false;start.disabled=false;refresh76();}}
+restore9.onclick=()=>switch76(roster76[0]);
+const abilityHUD76=document.createElement('div');abilityHUD76.style.cssText='position:fixed;bottom:18px;right:18px;pointer-events:none;background:#101d2bcc;color:white;padding:8px 12px;border-radius:8px;font:12px system-ui;z-index:8';document.body.append(abilityHUD76);
+window.addEventListener('keydown',e=>{if(e.code!=='KeyZ'||e.repeat||!active||!asset9||time<cooldown76)return;cooldown76=time+8;const forward=camera.getWorldDirection(V());forward.y=0;forward.normalize();switch(selected76.id){case 'miles':specialUntil76=time+4;break;case 'venom':vel.y=Math.max(vel.y,19);break;case 'gwen':vel.y=Math.max(vel.y,12);vel.addScaledVector(forward,8);break;case 'ironspider':vel.y=Math.max(vel.y,15);vel.addScaledVector(forward,5);break;case 'spiderman2099':vel.addScaledVector(forward,16);vel.y=Math.max(vel.y,4);break;case 'symbiote':vel.addScaledVector(forward,19);break;default:vel.addScaledVector(forward,10);break;}notice6(selected76.ability);});
+const render76=extraRender;extraRender=function(){render76();abilityHUD76.hidden=!active;abilityHUD76.textContent=selected76.name+' · Z: '+selected76.ability+' · '+(time<cooldown76?Math.ceil(cooldown76-time)+'s':'READY');if(asset9&&selected76.id==='miles'&&time<specialUntil76&&imported7)imported7.visible=false;};
+let saved76='spiderman';try{saved76=localStorage.getItem('webRunnerCharacter76')||saved76}catch{}switch76(roster76.find(c=>c.id===saved76)||roster76[0]);
+console.log('WEB//RUNNER v7.6 Spider-Verse');
