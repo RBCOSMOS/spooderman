@@ -695,27 +695,27 @@ console.log('WEB//RUNNER v7.6 Spider-Verse');
 // 7.6.2: textured viewmodel extracted from the selected rig, not placeholder hands.
 const fp762=new T.Group();
 const fpScene764=new T.Scene();fpScene764.add(fp762);
-const fpCamera764=new T.PerspectiveCamera(55,innerWidth/innerHeight,.025,10);
+const fpCamera764=new T.OrthographicCamera(-innerWidth/innerHeight,innerWidth/innerHeight,1,-1,.01,20);
 fpScene764.add(new T.HemisphereLight(0xffffff,0x8594b2,2.2));
 const fpLight764=new T.DirectionalLight(0xffffff,2.4);fpLight764.position.set(2,4,3);fpScene764.add(fpLight764);
 fp762.visible=false;
 function buildFP762(){
  for(const o of [...fp762.children]){o.traverse(m=>{if(m.isMesh){m.geometry.dispose();for(const mat of Array.isArray(m.material)?m.material:[m.material])mat.dispose();}});o.removeFromParent();}
- if(!asset9)return;hero.g.updateWorldMatrix(true,true);
+ if(!asset9)return;for(const b of asset9.bones)b.o.quaternion.copy(b.base);hero.g.updateWorldMatrix(true,true);
  for(let side=0;side<2;side++){
  const chain=asset9.arms[side];if(!chain.every(Boolean))continue;
  const elbow=chain[1].getWorldPosition(V()), wrist=chain[2].getWorldPosition(V());
  const handBones=new Set();chain[2].traverse(b=>{if(b.isBone)handBones.add(b);});
  const tip=V();let total=0;for(const {o,full} of asset9.meshes){if(!o.isSkinnedMesh)continue;o.geometry=full;o.skeleton.update();const si=full.attributes.skinIndex,sw=full.attributes.skinWeight;if(!si||!sw)continue;for(let k=0;k<si.count;k++){let w=0;for(let q=0;q<4;q++)if(handBones.has(o.skeleton.bones[si.getComponent(k,q)]))w+=sw.getComponent(k,q);if(w>.8){tip.add(o.getVertexPosition(k,V()).applyMatrix4(o.matrixWorld));total++;}}}if(total)tip.divideScalar(total);else tip.copy(wrist);
- const axis=tip.clone().sub(elbow).normalize(), length=elbow.distanceTo(wrist);
+ const axis=wrist.clone().sub(elbow).normalize(), length=elbow.distanceTo(wrist);
  if(length<.001)continue;
  const up=V(0,1,0);if(Math.abs(up.dot(axis))>.95)up.set(0,0,1);const right=axis.clone().cross(up).normalize();up.copy(right).cross(axis).normalize();
  const arm=new T.Group();arm.userData.side=side;fp762.add(arm);
  const allowed=new Set();chain[0].traverse(o=>{if(o.isBone)allowed.add(o);});
  for(const {o,full} of asset9.meshes){if(!o.isSkinnedMesh)continue;const si=full.attributes.skinIndex,sw=full.attributes.skinWeight;if(!si||!sw)continue;o.skeleton.update();
  const n=full.attributes.position.count, positions=new Float32Array(n*3),mask=new Uint8Array(n);const v=V();
- for(let k=0;k<n;k++){let weight=0;for(let q=0;q<4;q++){if(allowed.has(o.skeleton.bones[si.getComponent(k,q)]))weight+=sw.getComponent(k,q);}o.getVertexPosition(k,v);v.applyMatrix4(o.matrixWorld).sub(elbow);positions.set([v.dot(right),v.dot(up),-v.dot(axis)],k*3);mask[k]=weight>.65?1:0;}
- const geo=full.clone();geo.setAttribute('position',new T.BufferAttribute(positions,3));geo.deleteAttribute('skinIndex');geo.deleteAttribute('skinWeight');geo.morphAttributes={};const idx=full.index, kept=[];geo.clearGroups();for(const g of full.groups.length?full.groups:[{start:0,count:idx?idx.count:n,materialIndex:0}]){const start=kept.length;for(let k=g.start;k<g.start+g.count;k+=3){const a=idx?idx.getX(k):k,b=idx?idx.getX(k+1):k+1,c=idx?idx.getX(k+2):k+2;if(mask[a]&&mask[b]&&mask[c])kept.push(a,b,c);}if(kept.length>start)geo.addGroup(start,kept.length-start,g.materialIndex);}if(!kept.length){geo.dispose();continue;}geo.setIndex(kept);geo.computeVertexNormals();const mats=(Array.isArray(o.material)?o.material:[o.material]).map(m=>{const c=m.clone();c.side=T.FrontSide;c.depthTest=true;if(c.isMeshStandardMaterial){c.metalness=0;c.roughness=.85;c.emissive.set(0xffffff);c.emissiveMap=c.map;c.emissiveIntensity=c.map ? .25 : 0;}return c;});const mesh=new T.Mesh(geo,Array.isArray(o.material)?mats:mats[0]);mesh.frustumCulled=false;arm.add(mesh);
+ for(let k=0;k<n;k++){let weight=0;for(let q=0;q<4;q++){if(allowed.has(o.skeleton.bones[si.getComponent(k,q)]))weight+=sw.getComponent(k,q);}o.getVertexPosition(k,v);v.applyMatrix4(o.matrixWorld).sub(elbow);positions.set([v.dot(right),v.dot(up),-v.dot(axis)],k*3);mask[k]=weight>.40?1:0;}
+ const geo=full.clone();geo.setAttribute('position',new T.BufferAttribute(positions,3));geo.deleteAttribute('skinIndex');geo.deleteAttribute('skinWeight');geo.morphAttributes={};const idx=full.index, kept=[];geo.clearGroups();for(const g of full.groups.length?full.groups:[{start:0,count:idx?idx.count:n,materialIndex:0}]){const start=kept.length;for(let k=g.start;k<g.start+g.count;k+=3){const a=idx?idx.getX(k):k,b=idx?idx.getX(k+1):k+1,c=idx?idx.getX(k+2):k+2;if(mask[a]&&mask[b]&&mask[c])kept.push(a,b,c);}if(kept.length>start)geo.addGroup(start,kept.length-start,g.materialIndex);}if(!kept.length){geo.dispose();continue;}geo.setIndex(kept);geo.computeVertexNormals();const mats=(Array.isArray(o.material)?o.material:[o.material]).map(m=>{const c=m.clone();c.side=T.FrontSide;c.depthTest=true;if(c.isMeshStandardMaterial){c.metalness=0;c.roughness=.85;c.emissive.set(0xffffff);c.emissiveMap=c.map;c.emissiveIntensity=c.map ? .38 : 0; if(!c.map && c.color.getHex() < 0x151515)c.color.setHex(0x303038);}return c;});const mesh=new T.Mesh(geo,Array.isArray(o.material)?mats:mats[0]);mesh.frustumCulled=false;arm.add(mesh);
  const box=new T.Box3();for(const k of kept)box.expandByPoint(V().fromBufferAttribute(geo.attributes.position,k));
  if(!arm.userData.bounds)arm.userData.bounds=new T.Box3();arm.userData.bounds.union(box);
  }
@@ -724,11 +724,17 @@ function buildFP762(){
 const render762=extraRender;
 extraRender=function(){render762();hands.visible=false;fp762.visible=!!asset9&&first;
  for(const arm of fp762.children){const i=arm.userData.side,sign=i?1:-1,w=webs[i],box=arm.userData.bounds;if(!box||box.isEmpty()){arm.visible=false;continue;}arm.visible=true;
- const size=box.getSize(V());const scale=.90/Math.max(size.z,.001);arm.scale.setScalar(scale);
  const fired=!!(w.anchor||w.tow||w.shotTime<.23),swing=Math.sin(time*8+i*Math.PI)*Math.min(1,Math.hypot(vel.x,vel.z)/8);
- // Anchor the elbow below the viewport, not the center of the mesh.
- arm.rotation.set(fired?.85:.63+swing*.07,-sign*.13,0);
- arm.position.set(sign*.29,-.53+(fired?.035:0),-.43);
+ const aspect=innerWidth/innerHeight;
+ arm.rotation.set(1.20+(fired?.10:0)+swing*.04,-sign*.08,sign*.07);
+ // Fit only referenced arm vertices, not the unused full-body vertex buffer.
+ const q=arm.quaternion, bounds=new T.Box3(), v=V();
+ // Transform the eight corners of the extracted mesh bounds (conservative fit).
+ for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z])bounds.expandByPoint(v.set(x,y,z).applyQuaternion(q));
+ const size=bounds.getSize(V()), center=bounds.getCenter(V());
+ const scale=Math.min((fired?1.20:1.02)/Math.max(size.y,.001),aspect*.43/Math.max(size.x,.001),5/Math.max(size.z,.001));
+ arm.scale.setScalar(scale);
+ arm.position.set(sign*aspect*.48-center.x*scale,-1.10-bounds.min.y*scale,-8-center.z*scale);
 
  }
 };
@@ -736,7 +742,7 @@ extraRender=function(){render762();hands.visible=false;fp762.visible=!!asset9&&f
 const renderWorld764=renderer.render;
 renderer.render=function(sc,cam){const result=renderWorld764.call(renderer,sc,cam);if(sc!==scene||cam!==camera||!first||!fp762.visible)return result;
  const previous=renderer.autoClear;const target=renderer.getRenderTarget();
- try{fpCamera764.aspect=innerWidth/innerHeight;fpCamera764.updateProjectionMatrix();renderer.autoClear=false;renderer.clearDepth();nativeRender(fpScene764,fpCamera764);}finally{renderer.autoClear=previous;renderer.setRenderTarget(target);}return result;
+ try{fpCamera764.left=-innerWidth/innerHeight;fpCamera764.right=innerWidth/innerHeight;fpCamera764.updateProjectionMatrix();renderer.autoClear=false;renderer.clearDepth();nativeRender(fpScene764,fpCamera764);}finally{renderer.autoClear=previous;renderer.setRenderTarget(target);}return result;
 };
 
 // 7.6.3: normalize the anatomical rig, not accessory/mesh bounds.
@@ -766,3 +772,5 @@ function calibrate763(){
 console.log('WEB//RUNNER 7.6.3 anatomical rig calibration');
 
 console.info("WEB//RUNNER v7.6.5 arm orientation and framing");
+
+console.info("WEB//RUNNER v7.6.6 screen-space viewmodel framing");
