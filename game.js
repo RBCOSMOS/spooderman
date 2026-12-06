@@ -704,15 +704,18 @@ function buildFP762(){
  if(!asset9)return;hero.g.updateWorldMatrix(true,true);
  for(let side=0;side<2;side++){
  const chain=asset9.arms[side];if(!chain.every(Boolean))continue;
- const elbow=chain[1].getWorldPosition(V()), wrist=chain[2].getWorldPosition(V()), axis=wrist.clone().sub(elbow).normalize(), length=elbow.distanceTo(wrist);
+ const elbow=chain[1].getWorldPosition(V()), wrist=chain[2].getWorldPosition(V());
+ const handBones=new Set();chain[2].traverse(b=>{if(b.isBone)handBones.add(b);});
+ const tip=V();let total=0;for(const {o,full} of asset9.meshes){if(!o.isSkinnedMesh)continue;o.geometry=full;o.skeleton.update();const si=full.attributes.skinIndex,sw=full.attributes.skinWeight;if(!si||!sw)continue;for(let k=0;k<si.count;k++){let w=0;for(let q=0;q<4;q++)if(handBones.has(o.skeleton.bones[si.getComponent(k,q)]))w+=sw.getComponent(k,q);if(w>.8){tip.add(o.getVertexPosition(k,V()).applyMatrix4(o.matrixWorld));total++;}}}if(total)tip.divideScalar(total);else tip.copy(wrist);
+ const axis=tip.clone().sub(elbow).normalize(), length=elbow.distanceTo(wrist);
  if(length<.001)continue;
  const up=V(0,1,0);if(Math.abs(up.dot(axis))>.95)up.set(0,0,1);const right=axis.clone().cross(up).normalize();up.copy(right).cross(axis).normalize();
  const arm=new T.Group();arm.userData.side=side;fp762.add(arm);
- const allowed=new Set();chain[1].traverse(o=>{if(o.isBone)allowed.add(o);});
+ const allowed=new Set();chain[0].traverse(o=>{if(o.isBone)allowed.add(o);});
  for(const {o,full} of asset9.meshes){if(!o.isSkinnedMesh)continue;const si=full.attributes.skinIndex,sw=full.attributes.skinWeight;if(!si||!sw)continue;o.skeleton.update();
  const n=full.attributes.position.count, positions=new Float32Array(n*3),mask=new Uint8Array(n);const v=V();
- for(let k=0;k<n;k++){let weight=0;for(let q=0;q<4;q++){if(allowed.has(o.skeleton.bones[si.getComponent(k,q)]))weight+=sw.getComponent(k,q);}o.getVertexPosition(k,v);v.applyMatrix4(o.matrixWorld).sub(elbow);positions.set([v.dot(right),v.dot(up),-v.dot(axis)],k*3);mask[k]=weight>.45?1:0;}
- const geo=full.clone();geo.setAttribute('position',new T.BufferAttribute(positions,3));geo.deleteAttribute('skinIndex');geo.deleteAttribute('skinWeight');geo.morphAttributes={};const idx=full.index, kept=[];geo.clearGroups();for(const g of full.groups.length?full.groups:[{start:0,count:idx?idx.count:n,materialIndex:0}]){const start=kept.length;for(let k=g.start;k<g.start+g.count;k+=3){const a=idx?idx.getX(k):k,b=idx?idx.getX(k+1):k+1,c=idx?idx.getX(k+2):k+2;if(mask[a]+mask[b]+mask[c]>=2)kept.push(a,b,c);}if(kept.length>start)geo.addGroup(start,kept.length-start,g.materialIndex);}if(!kept.length){geo.dispose();continue;}geo.setIndex(kept);geo.computeVertexNormals();const mats=(Array.isArray(o.material)?o.material:[o.material]).map(m=>{const c=m.clone();c.side=T.DoubleSide;c.depthTest=true;return c;});const mesh=new T.Mesh(geo,Array.isArray(o.material)?mats:mats[0]);mesh.frustumCulled=false;arm.add(mesh);
+ for(let k=0;k<n;k++){let weight=0;for(let q=0;q<4;q++){if(allowed.has(o.skeleton.bones[si.getComponent(k,q)]))weight+=sw.getComponent(k,q);}o.getVertexPosition(k,v);v.applyMatrix4(o.matrixWorld).sub(elbow);positions.set([v.dot(right),v.dot(up),-v.dot(axis)],k*3);mask[k]=weight>.65?1:0;}
+ const geo=full.clone();geo.setAttribute('position',new T.BufferAttribute(positions,3));geo.deleteAttribute('skinIndex');geo.deleteAttribute('skinWeight');geo.morphAttributes={};const idx=full.index, kept=[];geo.clearGroups();for(const g of full.groups.length?full.groups:[{start:0,count:idx?idx.count:n,materialIndex:0}]){const start=kept.length;for(let k=g.start;k<g.start+g.count;k+=3){const a=idx?idx.getX(k):k,b=idx?idx.getX(k+1):k+1,c=idx?idx.getX(k+2):k+2;if(mask[a]&&mask[b]&&mask[c])kept.push(a,b,c);}if(kept.length>start)geo.addGroup(start,kept.length-start,g.materialIndex);}if(!kept.length){geo.dispose();continue;}geo.setIndex(kept);geo.computeVertexNormals();const mats=(Array.isArray(o.material)?o.material:[o.material]).map(m=>{const c=m.clone();c.side=T.FrontSide;c.depthTest=true;if(c.isMeshStandardMaterial){c.metalness=0;c.roughness=.85;c.emissive.set(0xffffff);c.emissiveMap=c.map;c.emissiveIntensity=c.map ? .25 : 0;}return c;});const mesh=new T.Mesh(geo,Array.isArray(o.material)?mats:mats[0]);mesh.frustumCulled=false;arm.add(mesh);
  const box=new T.Box3();for(const k of kept)box.expandByPoint(V().fromBufferAttribute(geo.attributes.position,k));
  if(!arm.userData.bounds)arm.userData.bounds=new T.Box3();arm.userData.bounds.union(box);
  }
@@ -721,12 +724,12 @@ function buildFP762(){
 const render762=extraRender;
 extraRender=function(){render762();hands.visible=false;fp762.visible=!!asset9&&first;
  for(const arm of fp762.children){const i=arm.userData.side,sign=i?1:-1,w=webs[i],box=arm.userData.bounds;if(!box||box.isEmpty()){arm.visible=false;continue;}arm.visible=true;
- const size=box.getSize(V()),center=box.getCenter(V());const scale=.55/Math.max(size.x,size.y,size.z,.001);arm.scale.setScalar(scale);
+ const size=box.getSize(V());const scale=.90/Math.max(size.z,.001);arm.scale.setScalar(scale);
  const fired=!!(w.anchor||w.tow||w.shotTime<.23),swing=Math.sin(time*8+i*Math.PI)*Math.min(1,Math.hypot(vel.x,vel.z)/8);
- arm.rotation.set(fired?.48:.82+swing*.08,sign*.12,sign*.10);
- const offset=center.multiplyScalar(scale).applyQuaternion(arm.quaternion);
- const aspect=innerWidth/innerHeight;const x=Math.min(.36,.36*aspect);
- arm.position.set(sign*x,-.24+(fired?.09:0),-.92).sub(offset);
+ // Anchor the elbow below the viewport, not the center of the mesh.
+ arm.rotation.set(fired?.85:.63+swing*.07,-sign*.13,0);
+ arm.position.set(sign*.29,-.53+(fired?.035:0),-.43);
+
  }
 };
 // Independent viewmodel pass: no world depth, no city clipping or post-process blur.
@@ -762,4 +765,4 @@ function calibrate763(){
 // Preserve the source root translation before any bounding-box normalization.
 console.log('WEB//RUNNER 7.6.3 anatomical rig calibration');
 
-console.info("WEB//RUNNER v7.6.4 independent first-person viewmodel");
+console.info("WEB//RUNNER v7.6.5 arm orientation and framing");
