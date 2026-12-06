@@ -669,3 +669,158 @@ document.addEventListener('keydown', e => {
 });
 
 console.log('WEB//RUNNER V7.5.6 loaded');
+
+
+// ================================================
+// V7.5.8 - Anatomical finger animation
+// ================================================
+
+const fingerCache758 = new WeakMap();
+
+function fingers758(asset, index, mode) {
+    const hand = asset.arms[index]?.[2];
+
+    if (!hand) return;
+
+    const side = index === 0 ? 'left' : 'right';
+    const web = webs[index];
+
+    const firing = !!(
+        web.anchor ||
+        web.tow ||
+        web.shotTime < .23
+    );
+
+    let grip = .12;
+
+    switch (mode) {
+        case 'idle': grip = .12; break;
+        case 'run': grip = .32; break;
+        case 'glide': grip = .035; break;
+        case 'dive': grip = .30; break;
+        case 'dash': grip = .45; break;
+        case 'chute': grip = .48; break;
+        case 'climb': grip = .28; break;
+        case 'ceiling': grip = .28; break;
+        case 'swing': grip = .30; break;
+    }
+
+    const bones = asset.bones.filter(b =>
+        b.name.includes(side) &&
+        /hand(index|middle|ring|pinky|thumb)/.test(b.name) &&
+        !b.name.includes('end')
+    );
+
+    // Restore the original finger geometry first.
+    for (const b of bones) {
+        b.o.quaternion.copy(b.base);
+    }
+
+    hero.g.updateWorldMatrix(true, true);
+
+    const middle = bones.find(
+        b => b.name.endsWith('handmiddle')
+    )?.o;
+
+    const indexFinger = bones.find(
+        b => b.name.endsWith('handindex')
+    )?.o;
+
+    const pinky = bones.find(
+        b => b.name.endsWith('handpinky')
+    )?.o;
+
+    if (!middle || !indexFinger || !pinky) return;
+
+    const wrist = hand.getWorldPosition(V());
+
+    const forward = middle.getWorldPosition(V())
+        .sub(wrist).normalize();
+
+    const across = pinky.getWorldPosition(V())
+        .sub(indexFinger.getWorldPosition(V()))
+        .normalize();
+
+    const palm = forward.clone()
+        .cross(across).normalize();
+
+    if (index === 1) palm.negate();
+
+    for (const b of bones) {
+        const bone = b.o;
+
+        const child = bone.children.find(
+            o => o.isBone
+        );
+
+        if (!child) continue;
+
+        const thumb = b.name.includes('thumb');
+
+        let amount = grip;
+
+        if (firing) {
+            amount = /middle|ring/.test(b.name)
+                ? .65
+                : .025;
+        }
+
+        // Keep thumb movement subtle.
+        if (thumb) amount *= .25;
+
+        // Calculate the actual finger direction.
+        const direction = child.getWorldPosition(V())
+            .sub(bone.getWorldPosition(V()))
+            .normalize();
+
+        const axis = direction.clone()
+            .cross(palm);
+
+        if (axis.lengthSq() < .00001) continue;
+
+        axis.normalize();
+
+        const inverse = bone.getWorldQuaternion(
+            new T.Quaternion()
+        ).invert();
+
+        axis.applyQuaternion(inverse);
+
+        const target = b.base.clone().multiply(
+            new T.Quaternion().setFromAxisAngle(
+                axis,
+                amount
+            )
+        );
+
+        // Smooth finger transitions.
+        let previous = fingerCache758.get(bone);
+
+        if (!previous) {
+            previous = target.clone();
+            fingerCache758.set(bone, previous);
+        }
+
+        previous.slerp(target, .35);
+
+        bone.quaternion.copy(previous);
+        bone.updateWorldMatrix(true, true);
+    }
+}
+
+const poseBefore758 = modelPose9;
+
+modelPose9 = function() {
+    poseBefore758();
+
+    if (!asset9) return;
+
+    const mode = selectPose73();
+
+    fingers758(asset9, 0, mode);
+    fingers758(asset9, 1, mode);
+
+    hero.g.updateWorldMatrix(true, true);
+};
+
+console.log('WEB//RUNNER V7.5.8 loaded');
