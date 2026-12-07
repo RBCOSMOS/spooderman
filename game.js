@@ -1034,11 +1034,12 @@ function release852(throwIt){if(!held852)return;const c=held852;c.physics852.mod
 window.addEventListener('keydown',e=>{if(!active||e.repeat||inside||underground||photo||time<ragUntil852)return;if(!['KeyC','KeyY','KeyF'].includes(e.code)||!e.altKey)return;e.preventDefault();e.stopImmediatePropagation();if(e.code==='KeyF'){if(held852)release852(true);else for(let i=0;i<2;i++)if(webs[i].vehicle853){detachCar853(i,true);release(i);break;}return;}if(held852){release852(false);return;}const web=e.code==='KeyY',c=pick852(web);if(!c){notice6(web?'Aim at a nearby car':'Move closer to a car');return;}for(let i=0;i<2;i++)if(webs[i].vehicle853===c)release(i);c.physics852={mode:web?'web':'hand',v:V(),age:0};held852=c;},true);
 function update852(){const now=performance.now(),dt=Math.min(.05,Math.max(0,(now-last852)/1000));last852=now;hint852.hidden=!active||inside||underground||photo||ui.hidden;if(!active||inside||underground){release852(false);return;}const dir=camera.getWorldDirection(V());hint852.textContent=time<ragUntil852?'Recovering…':held852?'Alt+F throw · Alt+C / Alt+Y drop':(pick852(false)?'Alt+C — Lift nearby vehicle':'Aim and shoot web to tether car · Alt+C lift · Alt+F throw');vehicleWeb852.visible=false;
 for(const c of city81.vehicles){const p=c.g.position,s=c.physics852;if(s){if(s.mode==='tether'){continue;}if(c===held852){const goal=pos.clone().addScaledVector(dir,s.mode==='web'?5:3).add(V(0,1.5,0));if(!clear831(pos.clone().add(V(0,1,0)),goal)){release852(false);continue;}s.v.copy(goal).sub(p).multiplyScalar(6).clampLength(0,40);p.addScaledVector(s.v,dt);p.y=Math.max(0,p.y);if(s.mode==='web'){vehicleWeb852.visible=true;const a=vehicleWeb852.geometry.attributes.position;a.setXYZ(0,pos.x,pos.y+1.3,pos.z);a.setXYZ(1,p.x,p.y+.8,p.z);a.needsUpdate=true;}}else{s.age+=dt;s.v.y-=15*dt;const next=p.clone().addScaledVector(s.v,dt);if(clear831(p.clone().add(V(0,1,0)),next.clone().add(V(0,1,0))))p.copy(next);else s.v.multiplyScalar(-.25);if(p.y<0){p.y=0;s.v.y=Math.max(0,-s.v.y*.22);s.v.x*=Math.exp(-dt*3);s.v.z*=Math.exp(-dt*3);}c.g.rotation.z=Math.sin(s.age*5)*Math.min(.5,s.v.length()*.02);if(s.age>9||p.distanceTo(pos)>230){delete c.physics852;c.g.rotation.z=0;reset81(c,false);}}continue;}
-if(time>=ragCooldown852&&c.speed>4&&pos.y<1.6&&pos.y>=-.1){const local=pos.clone().sub(p).applyAxisAngle(V(0,1,0),-c.g.rotation.y);if(Math.abs(local.x)<1.15&&Math.abs(local.z)<2.7){release852(false);releaseAll();ragStart852=time;ragUntil852=time+1.4;ragCooldown852=time+2.8;vel.set(c.axis?c.dir*8:0,4,c.axis?0:c.dir*8);notice6('Recovering from vehicle collision');}}}
-if(time<ragUntil852){const t=time-ragStart852;hero.g.rotation.x=Math.sin(t*7)*Math.max(0,1-t/1.4)*1.5;hero.g.rotation.z=Math.sin(t*5)*.9;if(asset9&&!first){for(const [i,chain] of [...asset9.arms,...asset9.legs].entries()){const b=chain[0];if(b)b.rotateX(Math.sin(t*9+i)*.6);}}} }
+if(time>=ragCooldown852&&c.speed>4&&pos.y<1.6&&pos.y>=-.1){const local=pos.clone().sub(p).applyAxisAngle(V(0,1,0),-c.g.rotation.y);if(Math.abs(local.x)<1.15&&Math.abs(local.z)<2.7){release852(false);releaseAll();ragStart852=time;ragUntil852=time+2.2;ragCooldown852=time+2.8;vel.set(c.axis?c.dir*8:0,4,c.axis?0:c.dir*8);notice6('Recovering from vehicle collision');}}}
+}
+
 const before852=extraRender;extraRender=function(){before852();update852();};
 
-// v8.5.4: independent per-hand vehicle and surface attachments.
+// v8.5.5: independent per-hand vehicle and surface attachments.
 const oldRelease853=release, oldAttach853=attach;
 function detachCar853(i,throwIt=false){const w=webs[i],c=w.vehicle853;if(!c)return;w.vehicle853=null;if(c.physics852?.mode==='tether'){c.physics852.mode='loose';c.physics852.age=0;if(throwIt)c.physics852.v.addScaledVector(camera.getWorldDirection(V()),22).add(V(0,5,0));}}
 release=function(i){detachCar853(i);webs[i].surface853=false;oldRelease853(i);};
@@ -1049,4 +1050,25 @@ const blastMat853=new T.LineBasicMaterial({color:0xf4faff});
 const blastPoints853=[];for(let j=0;j<14;j++){let prev=null;for(let k=0;k<=24;k++){const t=k/24*Math.PI*2,a=j*2.399;const p=V(.16*Math.cos(t)*Math.cos(a)-.11*Math.sin(t*2)*Math.sin(a),.16*Math.cos(t)*Math.sin(a)+.11*Math.sin(t*2)*Math.cos(a),.16*Math.sin(t)+.025*Math.sin(t*3+j));if(prev)blastPoints853.push(prev,p);prev=p;}}const blastGeo853=new T.BufferGeometry().setFromPoints(blastPoints853);
 const impacts853=[];function impact853(p){const pts=[];for(let i=0;i<8;i++){const a=i*Math.PI/4,b=a+Math.PI/4;pts.push(V(),V(Math.cos(a)*.65,Math.sin(a)*.65,0));for(let r of [.22,.43,.65])pts.push(V(Math.cos(a)*r,Math.sin(a)*r,0),V(Math.cos(b)*r,Math.sin(b)*r,0));}const m=new T.LineSegments(new T.BufferGeometry().setFromPoints(pts),blastMat853);m.position.copy(p);m.quaternion.copy(camera.quaternion);scene.add(m);impacts853.push({m,end:time+.45});}
 const render853=extraRender;extraRender=function(){render853();for(let i=impacts853.length-1;i>=0;i--){const x=impacts853[i];if(time>=x.end||!active){x.m.removeFromParent();x.m.geometry.dispose();impacts853.splice(i,1);}}};
-console.info('WEB//RUNNER v8.5.4');
+console.info('WEB//RUNNER v8.5.5');
+
+// Position-based ragdoll: independent joint particles, rigid torso and limb distance constraints.
+let rag855=null;
+function begin855(){
+ hero.g.updateWorldMatrix(true,true);
+ const chains=asset9?[...asset9.arms,...asset9.legs]:null;
+ const world=p=>hero.g.localToWorld(p.clone());
+ const pts=[],links=[];
+ const add=(p,r=.09)=>{let i=pts.length;pts.push({p:p.clone(),old:p.clone().addScaledVector(vel,-1/120),r});return i;};
+ const link=(a,b)=>links.push([a,b,pts[a].p.distanceTo(pts[b].p)]);
+ const hip=add(world(V(0,.91,0)),.18),chest=add(world(V(0,1.39,0)),.20),side=add(world(V(.25,1.39,0)),.12),head=add(world(V(0,1.72,0)),.18);
+ const torso=[hip,chest,side,head], limbs=[];
+ for(let i=0;i<4;i++)for(let j=i+1;j<4;j++)link(torso[i],torso[j]);
+ for(let i=0;i<4;i++){const q=binds6[i],chain=chains?.[i];const valid=chain?.every(Boolean);const a=add(valid?chain[0].getWorldPosition(V()):world(q.A)),b=add(valid?chain[1].getWorldPosition(V()):world(q.B)),c=add(valid?chain[2].getWorldPosition(V()):world(q.C));for(const t of torso)link(t,a);link(a,b);link(b,c);limbs.push({a,b,c,chain:valid?chain:null,q});}
+ pts[head].old.add(V(.015,0,.02));pts[side].old.add(V(0,.02,.015));
+ const basis=()=>{const y=pts[chest].p.clone().sub(pts[hip].p).normalize(),x=pts[side].p.clone().sub(pts[chest].p);x.addScaledVector(y,-x.dot(y)).normalize();const z=x.clone().cross(y).normalize();return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z));};
+ return {pts,links,limbs,hip,basis,offset:basis().invert().multiply(hero.g.quaternion.clone()),last:performance.now(),acc:0};
+}
+function collide855(n){const p=n.p;let floor=n.r;for(const b of buildings){if(Math.abs(p.x-b.x)>b.w/2+n.r||Math.abs(p.z-b.z)>b.d/2+n.r)continue;if(n.old.y>=b.h-n.r&&p.y>=b.h-.5){floor=Math.max(floor,b.h+n.r);continue;}if(p.y>b.h+n.r)continue;const dx=b.w/2+n.r-Math.abs(p.x-b.x),dz=b.d/2+n.r-Math.abs(p.z-b.z);if(dx<dz){p.x=b.x+Math.sign(p.x-b.x||1)*(b.w/2+n.r);n.old.x=p.x;}else{p.z=b.z+Math.sign(p.z-b.z||1)*(b.d/2+n.r);n.old.z=p.z;}}if(p.y<floor){p.y=floor;n.old.y=floor;n.old.x=T.MathUtils.lerp(n.old.x,p.x,.28);n.old.z=T.MathUtils.lerp(n.old.z,p.z,.28);}}
+function simulate855(r){const h=1/120;for(const n of r.pts){const d=n.p.clone().sub(n.old).multiplyScalar(.992);n.old.copy(n.p);n.p.add(d);n.p.y-=15*h*h;}for(let k=0;k<9;k++){for(const [a,b,len] of r.links){const p=r.pts[a].p,q=r.pts[b].p,d=q.clone().sub(p),l=d.length();if(l>1e-7){d.multiplyScalar((l-len)/l*.5);p.add(d);q.sub(d);}}for(const n of r.pts)collide855(n);}}
+const render855=extraRender;extraRender=function(){render855();if(!active||time>=ragUntil852){if(rag855){pos.copy(rag855.pts[rag855.hip].p);pos.y=Math.max(0,pos.y-.91);vel.set(0,0,0);hero.g.rotation.set(0,-yaw,0);rag855=null;}return;}if(!rag855)rag855=begin855();const r=rag855,now=performance.now();r.acc+=Math.min(.05,(now-r.last)/1000);r.last=now;while(r.acc>=1/120){simulate855(r);r.acc-=1/120;}hero.g.quaternion.copy(r.basis().multiply(r.offset));hero.g.position.copy(r.pts[r.hip].p).sub(V(0,.91,0).applyQuaternion(hero.g.quaternion));hero.g.updateWorldMatrix(true,true);for(const l of r.limbs){const mid=r.pts[l.b].p,end=r.pts[l.c].p;if(l.chain){setBoneDirection9(l.chain[0],l.chain[1],mid);setBoneDirection9(l.chain[1],l.chain[2],end);}else{aimBone7(l.q,hero.g.worldToLocal(mid.clone()),hero.g.worldToLocal(end.clone()));}}pos.copy(r.pts[r.hip].p);pos.y=Math.max(0,pos.y-.91);};
